@@ -8,6 +8,7 @@
  * never in the repository and never in the page.
  *
  *   start()    run once by hand: emails Marcel his private link
+ *   check()    run by hand when something seems wrong: tries every service, changes nothing, writes to the log
  *   doGet      ?a=feed: latest papers, for the site
  *   doPost     ask, state (visitors); decide, me, set, renew (Marcel only, signed or keyed)
  */
@@ -38,6 +39,11 @@ function letter_() {
 
 const me_ = () => Session.getEffectiveUser().getEmail();
 
+function check() {
+  const tries = { contacts: () => { People.ContactGroups.list({ pageSize: 1 }); People.People.searchContacts({ query: '', readMask: 'emailAddresses', pageSize: 1 }); return 'reachable'; }, mail: () => MailApp.getRemainingDailyQuota() + ' messages left today', portrait: () => photo_() ? 'found' : 'missing', papers: () => papers_().length + ' found', 'his page': () => get_('OWNER') && get_('VIP') && get_('SECRET') ? 'ready' : 'run start() first', 'phone number': () => get_('PHONE') ? 'set' : 'not set yet', telegram: () => get_('TG_CHAT') ? 'connected' : 'not connected' };
+  for (const k in tries) { let out; try { out = tries[k](); } catch (x) { out = 'FAILED: ' + x.message; } console.log(k + ': ' + out); }
+}
+
 // ---- web -------------------------------------------------------------------------------------------------------
 function doGet(e) {
   if (e && e.parameter && e.parameter.a === 'feed') return json_(feed_());
@@ -57,7 +63,7 @@ const owner_ = f => b => same_(b.k, get_('OWNER')) ? f(b) : { ok: false, say: 'T
 function ask_(b) {
   if (b.trap || !(b.t > 1200)) return { ok: true, id: 'none', key: 'none', state: 'pending' }; // robots get a polite nothing
   const line = (s, n) => String(s == null ? '' : s).replace(/[\u0000-\u001f\u007f<>]+/g, ' ').trim().slice(0, n);
-  const r = { id: random_().slice(0, 22), key: random_().slice(0, 22), at: Date.now(), state: 'pending', name: line(b.name, 80), email: line(b.email, 120).toLowerCase(), phone: line(b.phone, 40), org: line(b.org, 100), linkedin: linkedin_(line(b.linkedin, 160)), social: line(b.social, 200), note: line(b.note, 400), met: line(b.met, 80) };
+  const r = { id: random_().slice(0, 22), key: /^[\w-]{22,40}$/.test(b.key || '') ? b.key : random_().slice(0, 22), at: Date.now(), state: 'pending', name: line(b.name, 80), email: line(b.email, 120).toLowerCase(), phone: line(b.phone, 40), org: line(b.org, 100), linkedin: linkedin_(line(b.linkedin, 160)), social: line(b.social, 200), note: line(b.note, 400), met: line(b.met, 80) };
   if (!r.name) return { ok: false, say: 'Add your name so he knows who is asking.' };
   if (!/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]{2,}$/.test(r.email)) return { ok: false, say: 'Check the email address; the card goes there.' };
 
@@ -66,9 +72,9 @@ function ask_(b) {
   cache.put(hour, String(count), 3700);
   tidy_();
 
-  if (vip_(b.vip)) { const done = approve_(r); save_(r); return { ok: true, id: r.id, key: r.key, state: 'approved', vcf: vcf_(r), note: done }; }
-  const again = cache.get('m' + r.email); if (again) { const old = load_(again); if (old && old.state === 'pending') return { ok: true, id: old.id, key: old.key, state: 'pending' }; }
-  save_(r); cache.put('m' + r.email, r.id, 900); notify_(r);
+  if (vip_(b.vip)) { const done = approve_(r); save_(bare_(r)); return { ok: true, id: r.id, key: r.key, state: 'approved', vcf: vcf_(r), note: done }; }
+  const old = load_(cache.get('m' + r.email)); if (old && same_(b.key, old.key)) return { ok: true, id: old.id, key: old.key, state: old.state === 'approved' ? 'approved' : 'pending', ...(old.state === 'approved' && { vcf: vcf_(old) }) }; // the same page sending twice, never somebody else with the same address
+  save_(r); cache.put('m' + r.email, r.id, 900); notify_(r); warm_();
   return { ok: true, id: r.id, key: r.key, state: 'pending' };
 }
 
@@ -95,7 +101,7 @@ function decide_(b) {
     if (r.state !== 'pending') return { ok: true, state: r.state, who: r.who || '', again: true };
     const who = r.name; let note = '';
     if (t.d === 'yes') note = approve_(r); else r.state = 'declined';
-    save_({ id: r.id, key: r.key, at: r.at, state: r.state, met: r.met, who: who }); // their details leave the script once decided
+    save_(bare_(r)); // their details leave the script once decided
     return { ok: true, state: r.state, who: who, met: r.met, note: note };
   } finally { lock.releaseLock(); }
 }
@@ -111,12 +117,27 @@ function approve_(r) {
 function contact_(r) {
   const web = /^(https?:\/\/)?([\w-]+\.)+[a-z]{2,}(\/\S*)?$/i, urls = [r.linkedin && { value: r.linkedin, type: 'LinkedIn' }, r.social && web.test(r.social) && { value: r.social.replace(/^(?!https?:)/i, 'https://'), type: 'Social media' }].filter(Boolean);
   const when = Utilities.formatDate(new Date(), 'Europe/London', 'd MMMM yyyy'), label = r.met ? r.met : 'mordar.ski', notes = [(r.met ? 'Met: ' + r.met + ', ' : 'Through mordar.ski, ') + when, r.social && !web.test(r.social) && 'Social media: ' + r.social, r.note].filter(Boolean).join('\n');
-  let person = null;
+  let person = null, note = '';
   try { const hit = (People.People.searchContacts({ query: r.email, readMask: 'emailAddresses', pageSize: 5 }).results || []).find(x => (x.person.emailAddresses || []).some(m => (m.value || '').toLowerCase() === r.email)); person = hit && hit.person; } catch (x) { /* a new contact is the safe answer */ }
-  if (!person) person = People.People.createContact({ names: [{ unstructuredName: r.name }], emailAddresses: [{ value: r.email }], ...(r.phone && { phoneNumbers: [{ value: r.phone }] }), ...(r.org && { organizations: [{ name: r.org }] }), ...(urls.length && { urls: urls }), biographies: [{ value: notes, contentType: 'TEXT_PLAIN' }] });
+  if (person) try { fill_(person.resourceName, r, urls, notes); } catch (x) { note = 'the new details could not be added to the contact you already have (' + x.message + ')'; }
+  else person = People.People.createContact({ names: [{ unstructuredName: r.name }], emailAddresses: [{ value: r.email }], ...(r.phone && { phoneNumbers: [{ value: r.phone }] }), ...(r.org && { organizations: [{ name: r.org }] }), ...(urls.length && { urls: urls }), biographies: [{ value: notes, contentType: 'TEXT_PLAIN' }] });
   const groups = People.ContactGroups.list({ pageSize: 200 }).contactGroups || [], group = groups.find(g => g.name === label && g.groupType === 'USER_CONTACT_GROUP') || People.ContactGroups.create({ contactGroup: { name: label } });
   People.ContactGroups.Members.modify({ resourceNamesToAdd: [person.resourceName] }, group.resourceName);
+  if (note) throw Error(note);
 }
+
+/** Somebody he already has: adds what is missing. Nothing already there is changed or removed. */
+function fill_(name, r, urls, notes) {
+  const had = People.People.get(name, { personFields: 'metadata,phoneNumbers,urls,organizations,biographies', sources: ['READ_SOURCE_TYPE_CONTACT'] }), digits = s => String(s || '').replace(/\D/g, '').slice(-9), plain = u => String(u || '').toLowerCase().replace(/^https?:\/\/(www\.)?/, '').replace(/\/+$/, ''), old = (had.biographies || [])[0];
+  const put = { biographies: [{ value: (old && old.value ? old.value + '\n\n' : '') + notes, contentType: old && old.contentType || 'TEXT_PLAIN' }] }, fresh = urls.filter(u => !(had.urls || []).some(o => plain(o.value) === plain(u.value)));
+  if (fresh.length) put.urls = (had.urls || []).concat(fresh);
+  if (r.phone && !(had.phoneNumbers || []).some(p => digits(p.value) === digits(r.phone))) put.phoneNumbers = (had.phoneNumbers || []).concat({ value: r.phone });
+  if (r.org && !(had.organizations || []).length) put.organizations = [{ name: r.org }];
+  People.People.updateContact({ resourceName: name, etag: had.etag, metadata: had.metadata, ...put }, name, { updatePersonFields: Object.keys(put).join(',') });
+}
+
+/** Google asks for an empty search first, so that the real one knows the latest contacts. */
+function warm_() { try { People.People.searchContacts({ query: '', readMask: 'emailAddresses', pageSize: 1 }); } catch (x) { console.warn('Contacts: ' + x); } }
 
 function card_(r) {
   const first = r.name.split(' ')[0], file = Utilities.newBlob(vcf_(r), 'text/vcard', NAME + '.vcf');
@@ -136,7 +157,7 @@ function photo_() {
 }
 
 // ---- Marcel's own page -----------------------------------------------------------------------------------------------------
-function mine_() { return { ok: true, seed: get_('VIP'), phone: get_('PHONE') || '', email: get_('EMAIL') || '', telegram: !!(get_('TG_TOKEN') && get_('TG_CHAT')) }; }
+function mine_() { warm_(); return { ok: true, seed: get_('VIP'), phone: get_('PHONE') || '', email: get_('EMAIL') || '', telegram: !!(get_('TG_TOKEN') && get_('TG_CHAT')) }; }
 
 function set_(b) {
   if (b.phone != null) put_('PHONE', String(b.phone).replace(/[^\d+ ()-]/g, '').slice(0, 30)); if (b.email != null) put_('EMAIL', String(b.email).trim().slice(0, 120)); let say = 'Saved.';
@@ -173,6 +194,7 @@ function open_(t) { const p = String(t || '').split('.'); if (p.length !== 2 || 
 function same_(a, b) { a = String(a || ''); b = String(b || ''); if (!b || a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; }
 /** Whatever was typed, a full address or just a name, becomes a LinkedIn address. */
 function linkedin_(s) { if (!s) return ''; const m = s.match(/linkedin\.com\/([^\s?#]+)/i), h = s.replace(/^@/, '').trim(); return m ? 'https://www.linkedin.com/' + m[1].replace(/\/+$/, '') : /^[\p{L}\p{N}_-]{3,100}$/u.test(h) ? 'https://www.linkedin.com/in/' + h : ''; }
+const bare_ = r => ({ id: r.id, key: r.key, at: r.at, state: r.state, met: r.met, who: r.who || r.name });
 const save_ = r => put_('r_' + r.id, JSON.stringify(r));
 const load_ = id => { const s = /^[\w-]{10,40}$/.test(String(id)) && get_('r_' + id); return s ? JSON.parse(s) : null; };
 function tidy_() { const all = props_().getProperties(), old = Date.now() - 15 * DAY; for (const k in all) if (k.indexOf('r_') === 0 && JSON.parse(all[k]).at < old) props_().deleteProperty(k); }
