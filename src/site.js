@@ -21,7 +21,8 @@ for (const a of $$('a[href^="#"]')) a.addEventListener('click', e => { const t =
 
 // ---- the walk --------------------------------------------------------------------------------------------------------
 const secs = $$('section[data-hour]'), CAMS = [0, 35, 200, 400, 520], LAST = 4; let marks = [], vh = 1;
-const measure = () => { vh = innerHeight; marks = secs.map(s => ({ a: s.offsetTop, b: s.offsetTop + Math.max(0, s.offsetHeight - vh) })); };
+const who = $('.who'); let room = 0; // on the card: the height left above the name
+const measure = () => { vh = innerHeight; if (who) room = who.getBoundingClientRect().top; marks = secs.map(s => ({ a: s.offsetTop, b: s.offsetTop + Math.max(0, s.offsetHeight - vh) })); };
 const at = { k: 0, t: 0, p: 0 }; // section, progress of the crossing to the next one, progress within the section
 function where() { const s = scrollY; let k = marks.length - 1; while (k > 0 && s < marks[k].a + .1 * vh) k--; const m = marks[k], n = marks[k + 1], a = k ? m.b - .2 * vh : .06 * vh; at.k = k; at.t = n ? clamp((s - a) / (n.a + .1 * vh - a)) : 0; at.p = clamp((s - m.a) / Math.max(1, m.b - m.a)); }
 const ptr = { x: .5, y: .5, px: 0, py: 0, on: 0, mouse: false }, point = (x, y) => { ptr.px = x; ptr.py = y; ptr.x = x / innerWidth; ptr.y = y / innerHeight; ptr.on = 1; };
@@ -41,7 +42,7 @@ function place(o) { const st = W.state, u = W.unit, h = $('#world').clientHeight
 
 function step(dt) {
   const st = W.state, k = Math.min(1, dt * 5); st.sway += ((ptr.x - .5) * 1.5 - st.sway) * k; st.look[0] += ((ptr.x * 2 - 1) - st.look[0]) * k; st.look[1] += ((1 - ptr.y * 2) - st.look[1]) * k;
-  if (card) { st.hour = 0; st.horizon = .69; if (face) { st.pupil = .125; place(1); } st.angle += (49.6 + 1.3 * ex.open - st.angle) * k; return; }
+  if (card) { const h = $('#world').clientHeight, u = W.unit; st.hour = 0; st.pupil = .125; st.zoom = clamp((room - 40) / (.25 * u), .45, 1); st.horizon = 1 - Math.min(.31 * h, room - 22 - .125 * st.zoom * u) / h; if (face) place(1); st.angle += (49.6 + 1.3 * ex.open - st.angle) * k; return; }
   const from = at.k; where(); const T = ease(at.t), wide = innerWidth > 1000, end = at.k === LAST; st.hour = Math.min(LAST, at.k + T); st.cam = mix(CAMS[at.k] + (at.k ? (at.p - .5) * 10 : 0), (CAMS[at.k + 1] ?? CAMS[at.k]) - (at.k < LAST - 1 ? 5 : 0), end ? 0 : T);
   if (at.k === 0) { st.ring = 1 - ease((at.t - .34) / .36); st.angle = 50.9 + 13 * at.t * at.t; st.shift = 0; }
   else if (at.k >= LAST - 1) { const hidden = st.ring < .02 || from < LAST - 1, want = 48.45 + 2.45 * ex.open; st.ring = end ? 1 : ease((at.t - .5) / .45); st.angle += (want - st.angle) * Math.min(1, dt * 2.2); if (hidden) st.angle = want; st.shift = wide ? .19 * (end ? 1 : ease((at.t - .4) / .5)) : 0; }
@@ -64,7 +65,7 @@ function step(dt) {
   if (!W) { root.classList.add('flat'); return; }
   $('#world').addEventListener('webglcontextlost', () => { root.classList.add('flat'); W = null; });
   measure(); W.settle(120); let size = innerWidth + 'x' + $('#world').clientHeight; const frame = (dt, n) => { step(dt); W.render(dt, n); };
-  addEventListener('resize', () => { const now = innerWidth + 'x' + $('#world').clientHeight; measure(); if (now !== size) { size = now; W.resize(); if (calm) frame(1 / 60, 40); } }); new ResizeObserver(measure).observe(document.body);
+  addEventListener('resize', () => { const now = innerWidth + 'x' + $('#world').clientHeight; measure(); if (now !== size) { size = now; W.resize(); if (calm) frame(1 / 60, 40); } }); const ro = new ResizeObserver(measure); ro.observe(document.body); if (who) ro.observe(who);
   step(1); frame(1 / 60, 30); root.classList.add('ready'); window.plain = W;
   if (calm) { let q = 0; const once = () => { if (!q) q = requestAnimationFrame(() => { q = 0; for (let i = 0; i < 12; i++) step(.1); W.settle(40); W.render(1 / 60, W.state.ring > 0 ? 40 : 0); }); }; for (const n of ['scroll', 'click', 'input']) addEventListener(n, once, { passive: true }); once(); return; }
   let last = performance.now(), gaps = [], skip = 50, slow = 0, quick = 0; const cap = W.scale, trouble = {}, level = x => Math.round(Math.log(cap / x) / Math.log(1.2));
