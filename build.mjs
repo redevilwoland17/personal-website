@@ -53,7 +53,7 @@ const form = where => `<form id="form" class="form" novalidate>
 <div class="done" id="done" hidden tabindex="-1"><h3 id="done-title">Sent</h3><p id="done-text"></p><button class="go" id="save" hidden>Save contact (.vcf)</button></div>
 ${PREVIEW ? `<aside class="inbox" id="inbox" hidden><p>Preview only: this is what reaches you by email.</p><b id="inbox-who"></b><p id="inbox-what"></p><div><button id="yes">Approve and sync</button><button id="no">Decline</button></div></aside>` : ''}`;
 
-const P = S.pillars, data = { site: process.env.SITE || S.url, api: process.env.API || S.api, preview: PREVIEW, portrait: !!S.portrait };
+const P = S.pillars, data = { site: process.env.SITE || S.url, api: process.env.API || S.api, preview: PREVIEW, portrait: !!S.portrait, linkedin: S.profiles.linkedin.url };
 
 // ---- home --------------------------------------------------------------------------------------------------------
 put('index.html', page({ title: PREVIEW ? 'mordar.ski' : `${S.name}, quantum physicist`, desc: `${S.roles} ${S.question}`, path: '', depth: 0, cls: 'home', data,
