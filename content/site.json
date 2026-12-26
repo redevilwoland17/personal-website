@@ -1,0 +1,177 @@
+{
+  "name": "Marcel Mordarski",
+  "url": "https://mordar.ski/",
+  "api": "",
+  "updated": "2026-12-26",
+  "question": "How much of a quantum guarantee survives the real world?",
+  "roles": "Quantum physicist at Imperial College London. Venture Fellow at Creator Fund.",
+  "portrait": null,
+  "profiles": {
+    "scholar": {
+      "label": "Google Scholar",
+      "what": "Publications",
+      "url": "https://scholar.google.com/citations?user=wEsiffcAAAAJ&hl=en"
+    },
+    "imperial": {
+      "label": "Imperial College London",
+      "what": "Staff profile",
+      "url": null
+    },
+    "orcid": {
+      "label": "ORCID",
+      "what": "Research record",
+      "url": null
+    },
+    "arxiv": {
+      "label": "arXiv",
+      "what": "Preprints",
+      "url": "https://arxiv.org/search/?query=Mordarski%2C+Marcel&searchtype=author"
+    },
+    "github": {
+      "label": "GitHub",
+      "what": "Code",
+      "url": "https://github.com/redevilwoland17"
+    },
+    "creator": {
+      "label": "Creator Fund",
+      "what": "Venture Fellow",
+      "url": "https://thecreatorfund.com/members/marcel-mordarski/"
+    },
+    "linkedin": {
+      "label": "LinkedIn",
+      "what": "Career",
+      "url": "https://www.linkedin.com/in/marcel-mordarski/"
+    },
+    "tedx": {
+      "label": "TEDx",
+      "what": "The science of resilience",
+      "url": "https://www.ted.com/talks/marcel_mordarski_the_science_of_resilience_doesn_t_mean_resilience_in_science"
+    },
+    "stgallen": {
+      "label": "St. Gallen Symposium",
+      "what": "Leader of Tomorrow",
+      "url": "https://symposium.org/community/young-community/55-sgs-lot/"
+    }
+  },
+  "pillars": {
+    "research": {
+      "title": "01. Research",
+      "cards": [
+        "scholar",
+        "imperial",
+        "orcid",
+        "arxiv",
+        "github"
+      ]
+    },
+    "venture": {
+      "title": "02. Venture Capital",
+      "line": "Building a deep tech start-up?",
+      "button": "Get in touch",
+      "cards": [
+        "creator"
+      ]
+    },
+    "diplomacy": {
+      "title": "03. Scientific Diplomacy",
+      "cards": [
+        "tedx",
+        "stgallen"
+      ]
+    }
+  },
+  "bridges": [
+    {
+      "label": "UK–Poland security and defence treaty",
+      "when": "2026"
+    },
+    {
+      "label": "Baku Global Forum",
+      "when": "2026"
+    },
+    {
+      "label": "Polish Chamber of Commerce, quantum committee",
+      "when": "since 2024"
+    },
+    {
+      "label": "St. Gallen Symposium",
+      "when": "2023, 2026"
+    },
+    {
+      "label": "Policy for Quantum Technologies",
+      "when": "since 2024"
+    },
+    {
+      "label": "Universities Space Research Association in the UK",
+      "when": "since 2025"
+    }
+  ],
+  "papers": [
+    {
+      "title": "What It Costs Quantum Observers to Disagree",
+      "venue": "arXiv, 2026",
+      "url": "https://arxiv.org/abs/2612.39952"
+    },
+    {
+      "title": "Learnt Attacks on Quantum Key Distribution",
+      "venue": "arXiv and NeurIPS, 2026",
+      "url": "https://arxiv.org/abs/2610.01792"
+    },
+    {
+      "title": "Physical Synchronisation for Anomaly Detection in Epidemic Blockchain Consensus",
+      "venue": "Scientific Reports, 2026",
+      "url": "https://doi.org/10.1038/s41598-026-61354-4"
+    },
+    {
+      "title": "Quantum Switch on Graph States and Pauli Operations",
+      "venue": "New Journal of Physics, 2026",
+      "url": "https://doi.org/10.1088/1367-2630/aec981"
+    }
+  ],
+  "contact": {
+    "title": "Exchange contact",
+    "line": "Leave your details. Mine come back once I have said yes."
+  },
+  "topics": [
+    "What quantum guarantees are worth outside the laboratory",
+    "Quantum technologies in finance",
+    "Scientific diplomacy",
+    "Teaching quantum, from schoolchildren to civil servants"
+  ],
+  "mandate": "Venture Fellow at Creator Fund since October 2025, looking for founders in quantum technologies and deep tech.",
+  "bio50": "Marcel Mordarski is a quantum physicist and PhD candidate at Imperial College London, measuring how much of a quantum guarantee survives noise, drift and adaptive adversaries. A Venture Fellow at Creator Fund, he also contributed expertise to the UK–Poland security and defence treaty. He was a NASA Ames Feynman Scholar.",
+  "bio150": "Marcel Mordarski is a quantum physicist working on the principles, privacy and performance of quantum technologies. A PhD candidate at Imperial College London, supervised by William Knottenbelt and Luca Magri, he measures how far guarantees derived from idealised models hold once systems are noisy, drift between calibrations and face adaptive adversaries, and tests them on real quantum hardware. His work has appeared at NeurIPS and in Scientific Reports, and Imperial’s Department of Computing named him Graduate Teaching Assistant of the Year in 2026. Earlier posts include NASA’s Quantum AI Laboratory, as a Feynman Scholar, and Quantinuum, with Harry Buhrman. He holds degrees from Cambridge and University College London. As a Venture Fellow at Creator Fund he looks for founders in quantum technologies and deep tech. In scientific diplomacy, he contributed expertise to the UK–Poland Security and Defence Partnership Treaty and sits on the Polish Chamber of Commerce’s Quantum Tech Committee.",
+  "city": "London",
+  "engagements": [
+    {
+      "year": "2026",
+      "what": "QCrypt",
+      "city": "Ottawa"
+    },
+    {
+      "year": "2026",
+      "what": "Baku Global Forum",
+      "city": "Baku"
+    },
+    {
+      "year": "2025",
+      "what": "Quantum.Tech",
+      "city": "Doha"
+    },
+    {
+      "year": "2024",
+      "what": "Young Quantum Information Science",
+      "city": "Paris"
+    },
+    {
+      "year": "2023",
+      "what": "St. Gallen Symposium",
+      "city": "St. Gallen"
+    },
+    {
+      "year": "2022",
+      "what": "Natural Sciences Society",
+      "city": "Nottingham"
+    }
+  ]
+}
