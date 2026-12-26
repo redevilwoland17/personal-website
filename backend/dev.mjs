@@ -1,7 +1,7 @@
 // node backend/dev.mjs: the whole site with a rehearsal backend at http://localhost:8200/ (mail is printed, nothing leaves the machine)
 import http from 'node:http'; import fs from 'node:fs'; import { execSync } from 'node:child_process'; import { standIn } from './stand-in.mjs';
 const PORT = +process.env.PORT || 8200, here = `http://localhost:${PORT}/`, { ctx, mails } = standIn(); execSync('node build.mjs', { env: { ...process.env, API: here + 'api', SITE: here }, stdio: 'inherit' }); ctx.start();
-const types = { html: 'text/html', js: 'text/javascript', css: 'text/css', svg: 'image/svg+xml', woff2: 'font/woff2', webmanifest: 'application/manifest+json', md: 'text/markdown', txt: 'text/plain', jpg: 'image/jpeg', png: 'image/png' }; let seen = 0;
+const types = { html: 'text/html', js: 'text/javascript', css: 'text/css', svg: 'image/svg+xml', woff2: 'font/woff2', webmanifest: 'application/manifest+json', md: 'text/markdown', txt: 'text/plain', jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp', ico: 'image/x-icon' }; let seen = 0;
 const rules = JSON.parse(fs.readFileSync('vercel.json', 'utf8')).headers[0].headers; // the same safety headers as the live site
 const log = () => { for (; seen < mails.length; seen++) console.log(`\n--- mail to ${mails[seen].to}: ${mails[seen].subject}\n${mails[seen].body.replaceAll('https://mordar.ski/', here)}`); }; log();
 http.createServer((q, r) => { const u = new URL(q.url, here);

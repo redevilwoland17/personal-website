@@ -4,19 +4,19 @@
  * It uses only what a free Google account already has: Contacts for the people he says yes to, and mail for the
  * rest. No server, no database, no key that expires.
  *
- * The phone number, the private address and the bot token live in Script Properties, never in this file,
+ * His phone numbers, email addresses and the bot token live in Script Properties, never in this file,
  * never in the repository and never in the page.
  *
  *   start()    run once by hand: emails Marcel his private link
  *   check()    run by hand when something seems wrong: tries every service, changes nothing, writes to the log
- *   doGet      ?a=feed: latest papers, for the site
- *   doPost     ask, state (visitors); decide, me, set, renew (Marcel only, signed or keyed)
+ *   doGet      ?a=feed: new papers from arXiv and Crossref, and the talks he added on his own page
+ *   doPost     ask, state (visitors); decide, me, set, talk, renew (Marcel only, signed or keyed)
  */
 
 const SITE = 'https://mordar.ski/';
 const NAME = 'Marcel Mordarski';
-const REPLY_TO = 'marcel@mordar.ski';
 const LINKS = [['LinkedIn', 'https://www.linkedin.com/in/marcel-mordarski/'], ['Google Scholar', 'https://scholar.google.com/citations?user=wEsiffcAAAAJ'], ['ORCID', 'https://orcid.org/0009-0003-1762-2260'], ['GitHub', 'https://github.com/redevilwoland17']]; // written on his card
+const SINCE = '2026-12-01'; // papers older than this are in content/site.json, copied from his Google Scholar profile, which turns scripts away
 const HOUR = 36e5, DAY = 24 * HOUR, WINDOW = 3e5; // the QR code changes every five minutes
 
 const props_ = () => PropertiesService.getScriptProperties();
@@ -40,7 +40,7 @@ function letter_() {
 const me_ = () => Session.getEffectiveUser().getEmail();
 
 function check() {
-  const tries = { contacts: () => { People.ContactGroups.list({ pageSize: 1 }); People.People.searchContacts({ query: '', readMask: 'emailAddresses', pageSize: 1 }); return 'reachable'; }, mail: () => MailApp.getRemainingDailyQuota() + ' messages left today', portrait: () => photo_() ? 'found' : 'missing', papers: () => papers_().length + ' found', 'his page': () => get_('OWNER') && get_('VIP') && get_('SECRET') ? 'ready' : 'run start() first', 'phone number': () => get_('PHONE') ? 'set' : 'not set yet', telegram: () => get_('TG_CHAT') ? 'connected' : 'not connected' };
+  const tries = { contacts: () => { People.ContactGroups.list({ pageSize: 1 }); People.People.searchContacts({ query: '', readMask: 'emailAddresses', pageSize: 1 }); return 'reachable'; }, mail: () => MailApp.getRemainingDailyQuota() + ' messages left today', portrait: () => photo_() ? 'found' : 'missing', arXiv: () => arxiv_().length + ' new', Crossref: () => journals_().length + ' new', 'his page': () => get_('OWNER') && get_('VIP') && get_('SECRET') ? 'ready' : 'run start() first', 'contact file': () => lines_('PHONES', 'PHONE').length + ' phone numbers and ' + lines_('EMAILS', 'EMAIL').length + ' email addresses', telegram: () => get_('TG_CHAT') ? 'connected' : 'not connected' };
   for (const k in tries) { let out; try { out = tries[k](); } catch (x) { out = 'FAILED: ' + x.message; } console.log(k + ': ' + out); }
 }
 
@@ -52,7 +52,7 @@ function doGet(e) {
 
 function doPost(e) {
   let b; try { b = JSON.parse(e.postData.contents); } catch (x) { return json_({ ok: false, say: 'That did not arrive in one piece. Try again.' }); }
-  const run = { ask: ask_, state: state_, decide: decide_, me: owner_(mine_), set: owner_(set_), renew: owner_(renew_) }[b.a];
+  const run = { ask: ask_, state: state_, decide: decide_, me: owner_(mine_), set: owner_(set_), talk: owner_(talk_), renew: owner_(renew_) }[b.a];
   if (!run) return json_({ ok: false });
   try { return json_(run(b)); } catch (x) { console.error(x && x.stack || x); return json_({ ok: false, say: 'Something went wrong on this side. Try again in a minute.' }); }
 }
@@ -141,14 +141,22 @@ function warm_() { try { People.People.searchContacts({ query: '', readMask: 'em
 
 function card_(r) {
   const first = r.name.split(' ')[0], file = Utilities.newBlob(vcf_(r), 'text/vcard', NAME + '.vcf');
-  MailApp.sendEmail({ to: r.email, name: NAME, replyTo: REPLY_TO, subject: `${NAME}: my contact card`, attachments: [file],
+  MailApp.sendEmail({ to: r.email, name: NAME, replyTo: mails_()[0][1], subject: `${NAME}: my contact card`, attachments: [file],
     body: `Hi ${first},\n\nGood to meet you${r.met ? ' (' + r.met + ')' : ''}. My card is attached; it opens straight into your address book. We can also connect on LinkedIn: ${LINKS[0][1]}\n\nIf something comes to mind, just reply here.\n\nMarcel\n${SITE}` });
 }
 
 function vcf_(r) {
-  const x = s => String(s).replace(/([\\;,])/g, '\\$1').replace(/\n/g, '\\n'), phone = get_('PHONE'), mail = get_('EMAIL') || REPLY_TO;
-  return ['BEGIN:VCARD', 'VERSION:3.0', 'N:Mordarski;Marcel;;;', 'FN:' + NAME, 'ORG:Imperial College London', 'TITLE:Quantum physicist', phone && 'TEL;TYPE=CELL:' + x(phone), 'EMAIL;TYPE=INTERNET:' + x(mail), 'URL:' + SITE, 'X-SOCIALPROFILE;TYPE=linkedin:' + LINKS[0][1], ...LINKS.concat(places_(get_('SOCIAL'))).reduce((a, l, i) => a.concat(`item${i + 1}.URL:${l[1]}`, `item${i + 1}.X-ABLabel:${l[0]}`), []), r && r.met && 'NOTE:' + x('Met: ' + r.met), photo_(), 'END:VCARD'].filter(Boolean).join('\r\n') + '\r\n';
+  const x = s => String(s).replace(/([\\;,])/g, '\\$1').replace(/\n/g, '\\n'), rows = []; let n = 0;
+  const item = (prop, value, label) => { n++; rows.push(`item${n}.${prop}:${value}`, `item${n}.X-ABLabel:${x(label)}`); }; // iPhones take the name from X-ABLabel, Android phones from TYPE=X-...
+  for (const [label, v] of lines_('PHONES', 'PHONE')) { const tel = v.replace(/[^\d+]/g, ''); /^(mobile|phone)?$/i.test(label) ? rows.push('TEL;TYPE=CELL:' + tel) : item('TEL;TYPE=X-' + label.replace(/[^\w-]+/g, '-'), tel, label); }
+  mails_().forEach(([label, v], i) => rows.push(`EMAIL;TYPE=INTERNET;TYPE=${/work|imperial|office/i.test(label) || /\.ac\.uk$/i.test(v) ? 'WORK' : 'HOME'}${i ? '' : ';TYPE=PREF'}:${x(v)}`));
+  rows.push('URL:' + SITE, 'X-SOCIALPROFILE;TYPE=linkedin:' + LINKS[0][1]); for (const [label, url] of LINKS.concat(places_(get_('SOCIAL')))) item('URL', url, label);
+  return ['BEGIN:VCARD', 'VERSION:3.0', 'N:Mordarski;Marcel;;;', 'FN:' + NAME, 'ORG:Imperial College London', 'TITLE:Quantum physicist', ...rows, r && r.met && 'NOTE:' + x('Met: ' + r.met), photo_(), 'END:VCARD'].filter(Boolean).join('\r\n') + '\r\n';
 }
+
+const mails_ = () => { const m = lines_('EMAILS', 'EMAIL'); return m.length ? m : [['', me_()]]; };
+/** His numbers and addresses, one to a line or with semicolons between them, and an optional name in front: "WhatsApp: +00 000". The second key is where a single one used to be kept. */
+function lines_(key, old) { return String(get_(key) || get_(old) || '').split(/[\n;,]+/).map(l => l.trim()).filter(Boolean).slice(0, 6).map(l => { const m = l.match(/^([^:@+\d][^:@]{0,24}):\s*(.+)$/); return m ? [m[1].trim(), m[2].trim()] : ['', l]; }); }
 
 /** "instagram.com/me, x.com/me" becomes links that carry the name of each place. */
 function places_(s) {
@@ -163,10 +171,10 @@ function photo_() {
 }
 
 // ---- Marcel's own page -----------------------------------------------------------------------------------------------------
-function mine_() { warm_(); return { ok: true, seed: get_('VIP'), phone: get_('PHONE') || '', email: get_('EMAIL') || '', social: get_('SOCIAL') || '', telegram: !!(get_('TG_TOKEN') && get_('TG_CHAT')) }; }
+function mine_() { warm_(); return { ok: true, seed: get_('VIP'), phones: get_('PHONES') || get_('PHONE') || '', emails: get_('EMAILS') || get_('EMAIL') || '', social: get_('SOCIAL') || '', talks: talks_(), telegram: !!(get_('TG_TOKEN') && get_('TG_CHAT')) }; }
 
 function set_(b) {
-  if (b.phone != null) put_('PHONE', String(b.phone).replace(/[^\d+ ()-]/g, '').slice(0, 30)); if (b.email != null) put_('EMAIL', String(b.email).trim().slice(0, 120)); if (b.social != null) put_('SOCIAL', String(b.social).trim().slice(0, 500)); let say = 'Saved.';
+  if (b.phones != null) put_('PHONES', String(b.phones).trim().slice(0, 400)); if (b.emails != null) put_('EMAILS', String(b.emails).trim().slice(0, 600)); if (b.social != null) put_('SOCIAL', String(b.social).trim().slice(0, 500)); let say = 'Saved.';
   if (b.bot) { put_('TG_TOKEN', String(b.bot).trim()); const u = telegram_('getUpdates', {}).result || [], m = u.map(q => q.message).filter(Boolean).pop(); if (m) { put_('TG_CHAT', String(m.chat.id)); say = 'Saved. Telegram will ping you too.'; } else say = 'Saved. Send your bot any message, then press Save again.'; }
   return Object.assign(mine_(), { say: say });
 }
@@ -180,15 +188,42 @@ function vip_(v) {
 }
 
 // ---- what is new -----------------------------------------------------------------------------------------------------------------
+/** New papers come from the two registries that have them first, arXiv for preprints and Crossref for journals and proceedings. They are read again every six hours when somebody visits; whatever does not answer keeps its last good list. */
 function feed_() {
-  const cache = CacheService.getScriptCache(), hit = cache.get('feed'); if (hit) return JSON.parse(hit);
-  const out = { papers: [] }; try { out.papers = papers_(); } catch (x) { console.warn('arXiv: ' + x); }
-  cache.put('feed', JSON.stringify(out), out.papers.length ? 21600 : 900); return out;
+  const cache = CacheService.getScriptCache(); if (!cache.get('fresh')) { cache.put('fresh', '1', 900); if (papers_()) cache.put('fresh', '1', 21600); }
+  return { papers: JSON.parse(get_('PAPERS') || '[]'), talks: talks_() };
 }
 
 function papers_() {
-  const x = UrlFetchApp.fetch('https://export.arxiv.org/api/query?search_query=au:%22Marcel+Mordarski%22&sortBy=submittedDate&sortOrder=descending&max_results=5', { muteHttpExceptions: true }); if (x.getResponseCode() !== 200) return [];
-  const ns = XmlService.getNamespace('http://www.w3.org/2005/Atom'); return XmlService.parse(x.getContentText()).getRootElement().getChildren('entry', ns).map(e => ({ title: e.getChildText('title', ns).replace(/\s+/g, ' ').trim(), url: e.getChildText('id', ns).replace(/^http:/, 'https:').replace(/v\d+$/, ''), venue: 'arXiv, ' + e.getChildText('published', ns).slice(0, 4) }));
+  const had = JSON.parse(get_('PAPERS') || '[]'), pre = p => /^arXiv/.test(p.venue), read = f => { try { return f(); } catch (x) { console.warn(x.message); return null; } }, a = read(arxiv_), j = read(journals_), out = j || had.filter(p => !pre(p));
+  put_('PAPERS', JSON.stringify(out.concat((a || had.filter(pre)).filter(p => !out.some(q => alike_(p.title, q.title)))).sort((x, y) => x.date < y.date ? 1 : -1).slice(0, 30))); return !!(a && j); // a preprint makes way for its journal version
+}
+
+const alike_ = (a, b) => { const k = t => t.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().slice(0, 30); return k(a) === k(b); };
+const plain_ = s => String(s || '').replace(/<[^>]*>/g, '').replace(/&#(x?)([\da-f]+);/gi, (m, h, n) => String.fromCodePoint(parseInt(n, h ? 16 : 10))).replace(/&(quot|lt|gt|nbsp);/g, (m, k) => ({ quot: '"', lt: '<', gt: '>', nbsp: ' ' }[k])).replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
+/** Every journal writes its titles its own way; the site writes them all alike. */
+const title_ = t => t.replace(/[^\s\u2013\u2014-]+/g, (w, at) => /[A-Z]/.test(w) || at && /^(a|an|and|as|at|but|by|for|from|in|nor|of|on|or|per|the|to|via|vs|with)$/.test(w) ? w : w.replace(/^([("\u201c]?)([a-z])/, (m, q, c) => q + c.toUpperCase()));
+
+function arxiv_() {
+  const r = UrlFetchApp.fetch('https://export.arxiv.org/api/query?search_query=au:%22Marcel+Mordarski%22&sortBy=submittedDate&sortOrder=descending&max_results=40', { muteHttpExceptions: true }); if (r.getResponseCode() !== 200) throw Error('arXiv answered ' + r.getResponseCode());
+  const ns = XmlService.getNamespace('http://www.w3.org/2005/Atom'); return XmlService.parse(r.getContentText()).getRootElement().getChildren('entry', ns).map(e => { const date = e.getChildText('published', ns).slice(0, 10); return { title: title_(plain_(e.getChildText('title', ns))), venue: 'arXiv, ' + date.slice(0, 4), url: e.getChildText('id', ns).replace(/^http:/, 'https:').replace(/v\d+$/, ''), date: date }; }).filter(p => p.date >= SINCE);
+}
+
+function journals_() {
+  const r = UrlFetchApp.fetch('https://api.crossref.org/works?query.author=Marcel+Mordarski&filter=from-created-date:' + SINCE + '&rows=100&select=DOI,title,author,container-title,type,created', { muteHttpExceptions: true }); if (r.getResponseCode() !== 200) throw Error('Crossref answered ' + r.getResponseCode());
+  return JSON.parse(r.getContentText()).message.items.filter(w => /^(journal-article|proceedings-article|book-chapter)$/.test(w.type) && w.title && !/^(\w+ )?(correction|erratum|corrigendum)\b/i.test(w.title[0]) && (w.author || []).some(a => /^mordarski$/i.test(a.family || '') && /^marcel\b/i.test(a.given || ''))).map(w => { const at = plain_((w['container-title'] || [])[0]), date = w.created['date-time'].slice(0, 10); return { title: title_(plain_(w.title[0])), venue: ((at.match(/\(([A-Z][\w&-]{2,9})\)$/) || [])[1] || at) + ', ' + date.slice(0, 4), url: 'https://doi.org/' + w.DOI, date: date }; });
+}
+
+/** Talks and press: he pastes a link on his own page, and the title, the place and the date are read from it. What he types himself wins. */
+const talks_ = () => JSON.parse(get_('TALKS') || '[]');
+function talk_(b) {
+  const list = talks_(), url = String(b.url || '').trim(); if (!/^https?:\/\/[^\s"<>]+\.[^\s"<>]+$/i.test(url)) return { ok: false, say: 'That is not a link.' };
+  if (b.drop) { put_('TALKS', JSON.stringify(list.filter(t => t.url !== url))); return Object.assign(mine_(), { say: 'Removed.' }); }
+  let html = ''; try { html = UrlFetchApp.fetch(url, { muteHttpExceptions: true }).getContentText().slice(0, 4e5); } catch (x) { /* he can type it instead */ }
+  const meta = k => plain_((html.match(new RegExp(`<meta[^>]+(?:property|name)=["']${k}["'][^>]*?content=["']([^"']*)`, 'i')) || html.match(new RegExp(`<meta[^>]+content=["']([^"']*)["'][^>]*?(?:property|name)=["']${k}["']`, 'i')) || [])[1]), pick = re => (html.match(re) || [])[1] || '', cut = (s, n) => String(s || '').replace(/[\u0000-\u001f<>]+/g, ' ').trim().slice(0, n);
+  const date = [b.date, pick(/"startDate"\s*:\s*"(\d{4}-\d\d-\d\d)/), meta('article:published_time'), pick(/"datePublished"\s*:\s*"(\d{4}-\d\d-\d\d)/), pick(/<time[^>]+datetime=["'](\d{4}-\d\d-\d\d)/i)].map(d => String(d || '').slice(0, 10)).find(d => /^\d{4}-\d\d-\d\d$/.test(d)), what = cut(b.what || meta('og:title') || plain_(pick(/<title[^>]*>([\s\S]*?)<\/title>/i)), 160), where = cut(b.where || meta('og:site_name') || url.split('/')[2].replace(/^www\./, ''), 80);
+  if (!what) return { ok: false, say: 'That page does not give its title. Type it in.' }; if (!date) return { ok: false, say: 'That page does not give a date. Type it in.' };
+  put_('TALKS', JSON.stringify([{ date: date, where: where, kind: cut(b.kind, 40), what: what, url: url }].concat(list.filter(t => t.url !== url)).slice(0, 25))); return Object.assign(mine_(), { say: `Added: ${what}, ${where}, ${date}.` });
 }
 
 // ---- small tools -----------------------------------------------------------------------------------------------------------------
