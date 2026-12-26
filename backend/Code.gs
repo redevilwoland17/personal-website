@@ -15,6 +15,7 @@
 const SITE = 'https://mordar.ski/';
 const NAME = 'Marcel Mordarski';
 const REPLY_TO = 'marcel@mordar.ski';
+const LINKS = [['LinkedIn', 'https://www.linkedin.com/in/marcel-mordarski/'], ['Google Scholar', 'https://scholar.google.com/citations?user=wEsiffcAAAAJ'], ['ORCID', 'https://orcid.org/0009-0003-1762-2260'], ['GitHub', 'https://github.com/redevilwoland17']]; // written on his card
 const HOUR = 36e5, DAY = 24 * HOUR, WINDOW = 3e5; // the QR code changes every five minutes
 
 const props_ = () => PropertiesService.getScriptProperties();
@@ -56,7 +57,7 @@ const owner_ = f => b => same_(b.k, get_('OWNER')) ? f(b) : { ok: false, say: 'T
 function ask_(b) {
   if (b.trap || !(b.t > 1200)) return { ok: true, id: 'none', key: 'none', state: 'pending' }; // robots get a polite nothing
   const line = (s, n) => String(s == null ? '' : s).replace(/[\u0000-\u001f\u007f<>]+/g, ' ').trim().slice(0, n);
-  const r = { id: random_().slice(0, 22), key: random_().slice(0, 22), at: Date.now(), state: 'pending', name: line(b.name, 80), email: line(b.email, 120).toLowerCase(), phone: line(b.phone, 40), org: line(b.org, 100), note: line(b.note, 400), met: line(b.met, 80) };
+  const r = { id: random_().slice(0, 22), key: random_().slice(0, 22), at: Date.now(), state: 'pending', name: line(b.name, 80), email: line(b.email, 120).toLowerCase(), phone: line(b.phone, 40), org: line(b.org, 100), linkedin: linkedin_(line(b.linkedin, 160)), social: line(b.social, 200), note: line(b.note, 400), met: line(b.met, 80) };
   if (!r.name) return { ok: false, say: 'Add your name so he knows who is asking.' };
   if (!/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]{2,}$/.test(r.email)) return { ok: false, say: 'Check the email address; the card goes there.' };
 
@@ -78,11 +79,11 @@ function state_(b) {
 
 // ---- Marcel is told, and decides ----------------------------------------------------------------------------------------
 function notify_(r) {
-  const link = d => SITE + 'me/#t=' + sign_({ id: r.id, d: d, x: Date.now() + 14 * DAY }), rows = [r.email, r.phone, r.org, r.met && 'Context: ' + r.met, r.note].filter(Boolean), esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+  const link = d => SITE + 'me/#t=' + sign_({ id: r.id, d: d, x: Date.now() + 14 * DAY }), rows = [r.email, r.phone, r.org, r.linkedin, r.social, r.met && 'Context: ' + r.met, r.note].filter(Boolean), esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
   const yes = link('yes'), no = link('no'), title = `${r.name} would like your contact`;
   const button = (u, t, solid) => `<a href="${u}" style="display:inline-block;padding:14px 22px;margin:0 8px 8px 0;border-radius:99px;border:1px solid #221a12;text-decoration:none;${solid ? 'background:#221a12;color:#f7f2e8' : 'color:#221a12'}">${t}</a>`;
   MailApp.sendEmail({ to: me_(), name: 'mordar.ski', replyTo: r.email, subject: title + (r.met ? ` (${r.met})` : ''), body: [title, '', ...rows, '', 'Approve and sync: ' + yes, 'Decline: ' + no].join('\n'),
-    htmlBody: `<div style="font:17px/1.5 Georgia,serif;color:#221a12"><p style="font-size:21px;margin:0 0 10px">${esc(title)}</p><p style="margin:0 0 20px">${rows.map(esc).join('<br>')}</p>${button(yes, 'Approve and sync', true)}${button(no, 'Decline')}</div>` });
+    htmlBody: `<div style="font:17px/1.5 Georgia,serif;color:#221a12"><p style="font-size:21px;margin:0 0 10px">${esc(title)}</p><p style="margin:0 0 20px">${rows.map(s => /^https:\/\/\S+$/.test(s) ? `<a href="${esc(s)}" style="color:#221a12">${esc(s)}</a>` : esc(s)).join('<br>')}</p>${button(yes, 'Approve and sync', true)}${button(no, 'Decline')}</div>` });
   if (get_('TG_TOKEN') && get_('TG_CHAT')) try { telegram_('sendMessage', { chat_id: get_('TG_CHAT'), text: [title, ...rows].join('\n'), reply_markup: { inline_keyboard: [[{ text: 'Approve and sync', url: yes }, { text: 'Decline', url: no }]] } }); } catch (x) { console.warn('Telegram: ' + x); }
 }
 
@@ -108,10 +109,11 @@ function approve_(r) {
 }
 
 function contact_(r) {
-  const when = Utilities.formatDate(new Date(), 'Europe/London', 'd MMMM yyyy'), label = r.met ? r.met : 'mordar.ski', notes = [(r.met ? 'Met: ' + r.met + ', ' : 'Through mordar.ski, ') + when, r.note].filter(Boolean).join('\n');
+  const web = /^(https?:\/\/)?([\w-]+\.)+[a-z]{2,}(\/\S*)?$/i, urls = [r.linkedin && { value: r.linkedin, type: 'LinkedIn' }, r.social && web.test(r.social) && { value: r.social.replace(/^(?!https?:)/i, 'https://'), type: 'Social media' }].filter(Boolean);
+  const when = Utilities.formatDate(new Date(), 'Europe/London', 'd MMMM yyyy'), label = r.met ? r.met : 'mordar.ski', notes = [(r.met ? 'Met: ' + r.met + ', ' : 'Through mordar.ski, ') + when, r.social && !web.test(r.social) && 'Social media: ' + r.social, r.note].filter(Boolean).join('\n');
   let person = null;
   try { const hit = (People.People.searchContacts({ query: r.email, readMask: 'emailAddresses', pageSize: 5 }).results || []).find(x => (x.person.emailAddresses || []).some(m => (m.value || '').toLowerCase() === r.email)); person = hit && hit.person; } catch (x) { /* a new contact is the safe answer */ }
-  if (!person) person = People.People.createContact({ names: [{ unstructuredName: r.name }], emailAddresses: [{ value: r.email }], ...(r.phone && { phoneNumbers: [{ value: r.phone }] }), ...(r.org && { organizations: [{ name: r.org }] }), biographies: [{ value: notes, contentType: 'TEXT_PLAIN' }] });
+  if (!person) person = People.People.createContact({ names: [{ unstructuredName: r.name }], emailAddresses: [{ value: r.email }], ...(r.phone && { phoneNumbers: [{ value: r.phone }] }), ...(r.org && { organizations: [{ name: r.org }] }), ...(urls.length && { urls: urls }), biographies: [{ value: notes, contentType: 'TEXT_PLAIN' }] });
   const groups = People.ContactGroups.list({ pageSize: 200 }).contactGroups || [], group = groups.find(g => g.name === label && g.groupType === 'USER_CONTACT_GROUP') || People.ContactGroups.create({ contactGroup: { name: label } });
   People.ContactGroups.Members.modify({ resourceNamesToAdd: [person.resourceName] }, group.resourceName);
 }
@@ -119,12 +121,18 @@ function contact_(r) {
 function card_(r) {
   const first = r.name.split(' ')[0], file = Utilities.newBlob(vcf_(r), 'text/vcard', NAME + '.vcf');
   MailApp.sendEmail({ to: r.email, name: NAME, replyTo: REPLY_TO, subject: `${NAME}: my contact card`, attachments: [file],
-    body: `Hi ${first},\n\nGood to meet you${r.met ? ' (' + r.met + ')' : ''}. My card is attached; it opens straight into your address book. If something comes to mind, just reply here.\n\nMarcel\n${SITE}` });
+    body: `Hi ${first},\n\nGood to meet you${r.met ? ' (' + r.met + ')' : ''}. My card is attached; it opens straight into your address book. We can also connect on LinkedIn: ${LINKS[0][1]}\n\nIf something comes to mind, just reply here.\n\nMarcel\n${SITE}` });
 }
 
 function vcf_(r) {
   const x = s => String(s).replace(/([\\;,])/g, '\\$1').replace(/\n/g, '\\n'), phone = get_('PHONE'), mail = get_('EMAIL') || REPLY_TO;
-  return ['BEGIN:VCARD', 'VERSION:3.0', 'N:Mordarski;Marcel;;;', 'FN:' + NAME, 'ORG:Imperial College London', 'TITLE:Quantum physicist', phone && 'TEL;TYPE=CELL:' + x(phone), 'EMAIL;TYPE=INTERNET:' + x(mail), 'URL:' + SITE, 'X-SOCIALPROFILE;TYPE=linkedin:https://www.linkedin.com/in/marcel-mordarski/', r && r.met && 'NOTE:' + x('Met: ' + r.met), 'END:VCARD'].filter(Boolean).join('\r\n') + '\r\n';
+  return ['BEGIN:VCARD', 'VERSION:3.0', 'N:Mordarski;Marcel;;;', 'FN:' + NAME, 'ORG:Imperial College London', 'TITLE:Quantum physicist', phone && 'TEL;TYPE=CELL:' + x(phone), 'EMAIL;TYPE=INTERNET:' + x(mail), 'URL:' + SITE, 'X-SOCIALPROFILE;TYPE=linkedin:' + LINKS[0][1], ...LINKS.reduce((a, l, i) => a.concat(`item${i + 1}.URL:${l[1]}`, `item${i + 1}.X-ABLabel:${l[0]}`), []), r && r.met && 'NOTE:' + x('Met: ' + r.met), photo_(), 'END:VCARD'].filter(Boolean).join('\r\n') + '\r\n';
+}
+
+/** The small portrait, so that his face shows when he calls. Folded as address books expect; left out if it cannot be read. */
+function photo_() {
+  const cache = CacheService.getScriptCache(), hit = cache.get('photo'); if (hit) return hit;
+  try { const p = UrlFetchApp.fetch(SITE + 'card-photo.jpg', { muteHttpExceptions: true }); if (p.getResponseCode() !== 200) return ''; const s = ('PHOTO;ENCODING=b;TYPE=JPEG:' + Utilities.base64Encode(p.getContent())).match(/.{1,74}/g).join('\r\n '); cache.put('photo', s, 21600); return s; } catch (x) { console.warn('Portrait: ' + x); return ''; }
 }
 
 // ---- Marcel's own page -----------------------------------------------------------------------------------------------------
@@ -163,6 +171,8 @@ const mac_ = s => web_(Utilities.computeHmacSha256Signature(s, get_('SECRET')));
 const sign_ = o => { const s = web_(Utilities.newBlob(JSON.stringify(o)).getBytes()); return s + '.' + mac_(s); };
 function open_(t) { const p = String(t || '').split('.'); if (p.length !== 2 || !same_(p[1], mac_(p[0]))) return null; const o = JSON.parse(Utilities.newBlob(Utilities.base64DecodeWebSafe(p[0])).getDataAsString()); return o.x > Date.now() ? o : null; }
 function same_(a, b) { a = String(a || ''); b = String(b || ''); if (!b || a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; }
+/** Whatever was typed, a full address or just a name, becomes a LinkedIn address. */
+function linkedin_(s) { if (!s) return ''; const m = s.match(/linkedin\.com\/([^\s?#]+)/i), h = s.replace(/^@/, '').trim(); return m ? 'https://www.linkedin.com/' + m[1].replace(/\/+$/, '') : /^[\p{L}\p{N}_-]{3,100}$/u.test(h) ? 'https://www.linkedin.com/in/' + h : ''; }
 const save_ = r => put_('r_' + r.id, JSON.stringify(r));
 const load_ = id => { const s = /^[\w-]{10,40}$/.test(String(id)) && get_('r_' + id); return s ? JSON.parse(s) : null; };
 function tidy_() { const all = props_().getProperties(), old = Date.now() - 15 * DAY; for (const k in all) if (k.indexOf('r_') === 0 && JSON.parse(all[k]).at < old) props_().deleteProperty(k); }
