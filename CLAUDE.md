@@ -1,40 +1,42 @@
 # mordar.ski
 
-Marcel Mordarski's site: one plain, one horizon, one walk from night to night. Every scene stands on the same mirror-like plain; scrolling moves the camera and the hour. No framework, no dependencies, no paid service.
+Marcel Mordarski's site: one sheet of paper and one pen. A portrait made of short strokes stays in view on the right and redraws itself as the words pass on the left: a figure for each paper, a fund, two shores; then his portrait again, light on dark, beside the contact form. No framework, no dependencies, no paid service. The yardstick for restraint is ventu.tech.
 
 ## Rules
 - British English everywhere: copy, comments, documentation.
-- Very little text. No captions, read-outs or explanations on the pictures: they speak for themselves. A section gets a title, its links and at most one line that asks the visitor to do something.
+- Clean before clever. Flat ground, one typeface, black and white, and red for the one thing that stands out. No glow, no gradients, no landscapes, nothing mystical.
+- Very little text. No captions, read-outs or explanations on the drawings. A section gets a title, its links and at most one line that asks the visitor to do something.
+- Every drawing is something a physicist or an investor would draw, and is correct: standard notation, real models or real data, noted in the code. No stock quantum imagery (atoms, cats, Bloch spheres, chandeliers) and no quotations of Dalí. The only nod to him is the double image: a portrait from afar, nothing but strokes up close.
 - Nothing that needs regular care: no diary, no "where I am", no news.
 - LinkedIn belongs to the title page, not to venture capital. The venture section holds the Creator Fund profile and the invitation to founders, nothing else.
 - Never in this repository or in any page: his phone number, private email address, tokens or keys. They live in the Apps Script's Script Properties.
-- Every picture is computed from real physics or real data (noted in the code). No stock quantum imagery (atoms, cats, Bloch spheres, chandeliers), no melting clocks, no copies of Dalí's works.
 - Facts come from his CV or a page that can be linked. "Sparsity for Free" (NeurIPS) and "Learnt Attacks on Quantum Key Distribution" (arXiv) are one piece of work: list it once.
-- Never scroll-jack. Respect `prefers-reduced-motion`; the page must read well without WebGL and without JavaScript.
+- Never scroll-jack. Respect `prefers-reduced-motion`; the page must read well without WebGL and without JavaScript (his photograph stands in for the drawing).
 
 ## Where things are
 - `content/site.json`: every fact, link and biography. Change words here and nowhere else. A profile with `"url": null` stays hidden. Imperial waits under `later`: on 26 December 2026 its page was not visible to the public (404); move it to `url` once it opens without signing in.
 - `build.mjs`: turns it into `dist/` (`node build.mjs`) or a private preview in `preview/` (`--preview`).
-- `src/world.js`: the scenes, raw WebGL2. `src/site.js`: scroll and pointer. `src/exchange.js`: the contact form. `src/me.js`: his private QR page. `src/style.css`: all styles. `src/sw.js`: offline.
+- `src/strokes.js`: the pen (raw WebGL2), the portrait and all figures. `src/portrait.js`: the portrait's tones, written by `src/portrait.py`. `src/site.js`: which drawing is shown, scroll and pointer. `src/exchange.js`: the contact form. `src/me.js`: his private QR page. `src/style.css`: all styles. `src/sw.js`: offline.
 - `/llms.txt` and the `.md` pages are for AI agents, which look for them by themselves; people are not sent there.
 - `backend/Code.gs`: the Google Apps Script behind the form and the approvals. `node backend/test.mjs` tests it; `node backend/dev.mjs` runs the whole site at localhost:8200 with stand-ins for Google.
 
-## What answers the visitor
-- Opening: the pointer is an eavesdropper; it scatters the photon pairs it touches and their twins across the pupil. The letters step aside.
-- Research: walking raises the coupling until the fireflies fall into step (Kuramoto). A click is a flash they answer, near ones first.
-- Venture: a click draws another fund of forty from real outcomes.
-- Diplomacy: each item is a bridge; four of them lock the two shores (Adler).
-- Contact and card: his portrait is the pupil; the two rings open into an eye as the form fills, and fully once he has said yes.
+## The drawings
+- Portrait: each stroke is a BB84 pulse in one of its four polarisations, drawn by lot; its weight carries the tone. The pointer is the eavesdropper: it guesses a basis for every pulse it touches, half the guesses turn the pulse by 45 degrees, and half of those are errors, in red.
+- Research, one figure per paper (`figure` in `site.json`, scroll or point at a title): `labs` a laboratory inside a laboratory; `rounds` key rounds and position checks in space and time, where a prover in the wrong place answers late; `attack` the copying network of Bužek, Braunstein, Hillery and Bruß; `crowd` Kuramoto phases and their anomalies; `icosian` a Hamiltonian cycle on the graph of the dodecahedron (a click gives another). A paper without a figure, such as one that arrives by itself from arXiv, gets `pulses`.
+- Venture: `fund`, forty companies with outcomes drawn from real financings on a linear scale; the thin line is money back. A click deals another fund.
+- Diplomacy: `shores`, two shores that turn at their own pace and lock from the third bridge on (Adler).
+- Contact: the portrait again; its strokes fall into line as the form fills, and fully once he has said yes.
 
 ## Design tokens
-- `--night #04060d`, `--amber #ffab57`, `--ink` (bone 246 232 207 at night, umber 34 22 13 by day), `--shade` (the hour's own shadow behind words).
-- Type: Gloock for names, titles and the one question; Jost for everything else. Nothing below 13px.
-- `HOURS` in `world.js` holds the five skies: zenith, middle, horizon, sun, ground, mirror and sun position, bloom.
-- Titles top left, content bottom left, credentials bottom right. On phones one column, buttons 44px or taller.
+- `--paper #f3f3f1`, `--ink #111214`, `--red #d4213d`; inside `.dark` paper and ink change places and red is `#ea3a52`.
+- Type: Jost, 500 for names, titles and links, 400 for the rest. Nothing below 15px on a laptop. Sizes follow the window through the root font size.
+- Square corners, one-pixel rules, no shadows. Words left, drawing right; on phones the drawing stays on top and the words pass beneath it. Buttons 44px or taller.
 
-## Portraits
-- `static/iris.jpg` (pupil), `static/card-photo.jpg` (inside the contact card, keep under 10 kB), `static/portrait-night.jpg` and `static/portrait-stage.jpg` (press downloads, listed under `press` in `site.json`). The face is never retouched; only the background was replaced.
+## Pictures
+- `static/portrait-cut.webp`: the cut-out photograph in grey, the source of the portrait and its stand-in. After changing it, run `python3 src/portrait.py`.
+- `static/card-photo.jpg` (inside the contact card, keep under 10 kB), `static/portrait-night.jpg` and `static/portrait-stage.jpg` (press downloads, listed under `press` in `site.json`), `static/og.jpg` (link preview, 1200 by 630). The face is never retouched; only the background was replaced.
+- `static/icon.svg`: the four polarisations, one of them red. The PNG icons come from it.
 
 ## Data
-- paper: `{ title, venue, url }`; bridge: `{ label, when }`; profile: `{ label, what, url }`.
+- paper: `{ title, venue, url, figure }`; bridge: `{ label, when }`; profile: `{ label, what, url }`.
 - API (`api` in `site.json`): GET `?a=feed` gives `{ papers }`. POST JSON as text/plain: `ask`, `state`, `decide`, `me`, `set`, `renew`; answers carry `ok` or `state`, and `say` for a message to show.
