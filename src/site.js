@@ -37,7 +37,7 @@ const papers = $('#papers'), works = $('.bridges'), spans = $$('[data-bridge]');
 
 // the portrait sits in the pupil, wherever the pupil is and however wide it is open
 const face = $('#iris'), seat = { w: 0, o: -1 };
-function place(o) { const st = W.state, u = W.unit, h = $('#world').clientHeight, w = Math.round(2 * st.pupil * st.zoom * u * .99), x = innerWidth * (.5 + st.shift) + st.look[0] * .020 * u, y = h - (st.horizon == null ? W.hy(st.hour) : h * st.horizon) - st.look[1] * .013 * u; if (o !== seat.o) face.style.opacity = seat.o = o; if (o <= 0) return; if (w !== seat.w) face.style.width = (seat.w = w) + 'px'; face.style.transform = `translate(${(x - w / 2).toFixed(1)}px, ${(y - w / 2).toFixed(1)}px)`; }
+function place(o) { const st = W.state, u = W.unit, h = $('#world').clientHeight, w = Math.round(2 * st.pupil * st.zoom * u * .99), x = $('#world').clientWidth * (.5 + st.shift) + st.look[0] * .020 * u, y = h - (st.horizon == null ? W.hy(st.hour) : h * st.horizon) - st.look[1] * .013 * u; if (o !== seat.o) face.style.opacity = seat.o = o; if (o <= 0) return; if (w !== seat.w) face.style.width = (seat.w = w) + 'px'; face.style.transform = `translate(${(x - w / 2).toFixed(1)}px, ${(y - w / 2).toFixed(1)}px)`; }
 
 function step(dt) {
   const st = W.state, k = Math.min(1, dt * 5); st.sway += ((ptr.x - .5) * 1.5 - st.sway) * k; st.look[0] += ((ptr.x * 2 - 1) - st.look[0]) * k; st.look[1] += ((1 - ptr.y * 2) - st.look[1]) * k;
