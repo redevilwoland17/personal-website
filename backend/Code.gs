@@ -155,8 +155,8 @@ function vcf_(r) {
 }
 
 const mails_ = () => { const m = lines_('EMAILS', 'EMAIL'); return m.length ? m : [['', me_()]]; };
-/** His numbers and addresses, one to a line, with an optional name in front: "WhatsApp: +00 000". The second key is where a single one used to be kept. */
-function lines_(key, old) { return String(get_(key) || get_(old) || '').split(/\n+/).map(l => l.trim()).filter(Boolean).slice(0, 6).map(l => { const m = l.match(/^([^:@+\d][^:@]{0,24}):\s*(.+)$/); return m ? [m[1].trim(), m[2].trim()] : ['', l]; }); }
+/** His numbers and addresses, one to a line or with semicolons between them, and an optional name in front: "WhatsApp: +00 000". The second key is where a single one used to be kept. */
+function lines_(key, old) { return String(get_(key) || get_(old) || '').split(/[\n;,]+/).map(l => l.trim()).filter(Boolean).slice(0, 6).map(l => { const m = l.match(/^([^:@+\d][^:@]{0,24}):\s*(.+)$/); return m ? [m[1].trim(), m[2].trim()] : ['', l]; }); }
 
 /** "instagram.com/me, x.com/me" becomes links that carry the name of each place. */
 function places_(s) {
