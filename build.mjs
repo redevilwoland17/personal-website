@@ -92,7 +92,7 @@ ${cards(P.diplomacy.cards)}
 <section id="contact" class="dark">
 ${sheet('night', 0, '')}
 <div class="stage">
-<div class="head"><h2>${esc(S.contact.title)}</h2><p class="line">${esc(S.contact.line)}</p></div>
+<h2>${esc(S.contact.title)}</h2>
 <div class="exchange">${form('home')}</div>
 <footer>${cards(['linkedin', 'scholar', 'imperial', 'orcid', 'creator', 'github'])}<p><a href="${link('press/', 0)}">Press</a><a href="${link('card/', 0)}">Card</a></p></footer>
 </div></section>
@@ -108,7 +108,7 @@ ${sheet('sheet', 1, `Portrait of ${S.name}`)}
 ${cards(['linkedin', 'scholar', 'creator', 'imperial', 'orcid'], 4)}
 <button class="go" id="open">Exchange contact</button></div>
 </main>
-<dialog id="sheet-form" class="dark" aria-labelledby="sheet-title"><button class="close" id="close" aria-label="Close">Close</button><h2 id="sheet-title">${esc(S.contact.title)}</h2><p class="line">${esc(S.contact.line)}</p>${form('card')}</dialog>` }));
+<dialog id="sheet-form" class="dark" aria-labelledby="sheet-title"><button class="close" id="close" aria-label="Close">Close</button><h2 id="sheet-title">${esc(S.contact.title)}</h2>${form('card')}</dialog>` }));
 
 // ---- press -----------------------------------------------------------------------------------------------------------
 const bio = (n, t) => `<section class="bio"><h2>${n} words</h2><p id="bio${n}">${esc(t)}</p><button class="act" data-copy="bio${n}">Copy</button></section>`;
