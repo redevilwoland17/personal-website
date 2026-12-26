@@ -8,7 +8,11 @@ let W = null; const ex = exchange(D); // the form; ex.open runs from 0 (nothing 
 
 (async () => { // new preprints arrive by themselves; the built-in list stands in when the script behind the site cannot be reached
   const list = $('#papers'); if (!D.api || !list) return;
-  try { const j = await (await fetch(D.api + '?a=feed')).json(), known = new Set($$('a', list).map(a => a.textContent.toLowerCase())); for (const p of (j.papers || []).filter(p => !known.has(p.title.toLowerCase())).slice(0, 2).reverse()) { const li = document.createElement('li'), a = document.createElement('a'), m = document.createElement('small'); a.href = p.url; a.textContent = p.title; m.textContent = p.venue; li.append(a, m); list.prepend(li); list.lastElementChild.remove(); } } catch { /* the snapshot stays */ }
+  try {
+    const num = u => +(u.match(/abs\/(\d{4}\.\d{4,5})/)?.[1].replace('.', '') || 0), newest = Math.max(...$$('a', list).map(a => num(a.href)));
+    const fresh = ((await (await fetch(D.api + '?a=feed')).json()).papers || []).filter(p => num(p.url) > newest && !/^sparsity for free/i.test(p.title)); // that one is the QKD paper under its other name
+    for (const p of fresh.slice(0, 2).reverse()) { const li = document.createElement('li'), a = document.createElement('a'), m = document.createElement('small'); a.href = p.url; a.textContent = p.title; m.textContent = p.venue; li.append(a, m); list.prepend(li); if (list.children.length > 5) list.lastElementChild.remove(); }
+  } catch { /* the snapshot stays */ }
 })();
 if ('serviceWorker' in navigator && !D.preview) addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
 
@@ -31,14 +35,19 @@ addEventListener('click', e => { if (!W || card || e.target.closest('a, button, 
 let byHand = false, goal = [0, 0, 0, 0, 0, 0], day0 = -1, drawn = false;
 const papers = $('#papers'), works = $('.bridges'), spans = $$('[data-bridge]'); spans.forEach((b, i) => b.addEventListener('click', () => { byHand = true; goal[i] = goal[i] ? 0 : 1; b.setAttribute('aria-pressed', !!goal[i]); }));
 
+// the portrait sits in the pupil, wherever the pupil is and however wide it is open
+const face = $('#iris'), seat = { w: 0, o: -1 };
+function place(o) { const st = W.state, u = W.unit, h = $('#world').clientHeight, w = Math.round(2 * st.pupil * st.zoom * u * .99), x = innerWidth * (.5 + st.shift) + st.look[0] * .020 * u, y = h - (st.horizon == null ? W.hy(st.hour) : h * st.horizon) - st.look[1] * .013 * u; if (o !== seat.o) face.style.opacity = seat.o = o; if (o <= 0) return; if (w !== seat.w) face.style.width = (seat.w = w) + 'px'; face.style.transform = `translate(${(x - w / 2).toFixed(1)}px, ${(y - w / 2).toFixed(1)}px)`; }
+
 function step(dt) {
   const st = W.state, k = Math.min(1, dt * 5); st.sway += ((ptr.x - .5) * 1.5 - st.sway) * k; st.look[0] += ((ptr.x * 2 - 1) - st.look[0]) * k; st.look[1] += ((1 - ptr.y * 2) - st.look[1]) * k;
-  if (card) { st.hour = 0; st.horizon = .69; if (D.portrait) st.pupil = .125; st.angle += (49.6 + 1.3 * ex.open - st.angle) * k; return; }
+  if (card) { st.hour = 0; st.horizon = .69; if (face) { st.pupil = .125; place(1); } st.angle += (49.6 + 1.3 * ex.open - st.angle) * k; return; }
   const from = at.k; where(); const T = ease(at.t), wide = innerWidth > 1000, end = at.k === LAST; st.hour = Math.min(LAST, at.k + T); st.cam = mix(CAMS[at.k] + (at.k ? (at.p - .5) * 10 : 0), (CAMS[at.k + 1] ?? CAMS[at.k]) - (at.k < LAST - 1 ? 5 : 0), end ? 0 : T);
   if (at.k === 0) { st.ring = 1 - ease((at.t - .34) / .36); st.angle = 50.9 + 13 * at.t * at.t; st.shift = 0; }
   else if (at.k >= LAST - 1) { const hidden = st.ring < .02 || from < LAST - 1, want = 48.45 + 2.45 * ex.open; st.ring = end ? 1 : ease((at.t - .5) / .45); st.angle += (want - st.angle) * Math.min(1, dt * 2.2); if (hidden) st.angle = want; st.shift = wide ? .19 * (end ? 1 : ease((at.t - .4) / .5)) : 0; }
   else { st.ring = 0; st.shift = 0; }
   st.zoom = innerWidth < innerHeight && st.hour > LAST - .5 ? .62 : 1;
+  if (face) { const near = ease((st.hour - LAST + .45) / .4); st.pupil = mix(.034, .112, near); place(near * (end ? 1 - ease((scrollY - marks[LAST].a) / (.35 * vh)) : 1)); }
   // At the opening the pointer is an eavesdropper: the pairs it touches, and their twins across the pupil, lose their agreement.
   const q = spot(), listening = ptr.on && at.k === 0 && st.ring > .4, h = $('#world').clientHeight; st.eve = listening ? q : null; st.poke = listening && ptr.mouse ? [ptr.px, h - ptr.py] : null;
   const blow = ptr.on && st.hour > .5 && st.hour < 3.6 ? 1 : 0; st.wind[0] += (q[0] - st.wind[0]) * k * 1.4; st.wind[1] += (q[1] - st.wind[1]) * k * 1.4; st.wind[2] += (blow - st.wind[2]) * k * .6;
