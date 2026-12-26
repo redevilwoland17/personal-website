@@ -147,7 +147,13 @@ function card_(r) {
 
 function vcf_(r) {
   const x = s => String(s).replace(/([\\;,])/g, '\\$1').replace(/\n/g, '\\n'), phone = get_('PHONE'), mail = get_('EMAIL') || REPLY_TO;
-  return ['BEGIN:VCARD', 'VERSION:3.0', 'N:Mordarski;Marcel;;;', 'FN:' + NAME, 'ORG:Imperial College London', 'TITLE:Quantum physicist', phone && 'TEL;TYPE=CELL:' + x(phone), 'EMAIL;TYPE=INTERNET:' + x(mail), 'URL:' + SITE, 'X-SOCIALPROFILE;TYPE=linkedin:' + LINKS[0][1], ...LINKS.reduce((a, l, i) => a.concat(`item${i + 1}.URL:${l[1]}`, `item${i + 1}.X-ABLabel:${l[0]}`), []), r && r.met && 'NOTE:' + x('Met: ' + r.met), photo_(), 'END:VCARD'].filter(Boolean).join('\r\n') + '\r\n';
+  return ['BEGIN:VCARD', 'VERSION:3.0', 'N:Mordarski;Marcel;;;', 'FN:' + NAME, 'ORG:Imperial College London', 'TITLE:Quantum physicist', phone && 'TEL;TYPE=CELL:' + x(phone), 'EMAIL;TYPE=INTERNET:' + x(mail), 'URL:' + SITE, 'X-SOCIALPROFILE;TYPE=linkedin:' + LINKS[0][1], ...LINKS.concat(places_(get_('SOCIAL'))).reduce((a, l, i) => a.concat(`item${i + 1}.URL:${l[1]}`, `item${i + 1}.X-ABLabel:${l[0]}`), []), r && r.met && 'NOTE:' + x('Met: ' + r.met), photo_(), 'END:VCARD'].filter(Boolean).join('\r\n') + '\r\n';
+}
+
+/** "instagram.com/me, x.com/me" becomes links that carry the name of each place. */
+function places_(s) {
+  const names = { 'x.com': 'X', 'twitter.com': 'X', 'wa.me': 'WhatsApp', 't.me': 'Telegram', 'bsky.app': 'Bluesky', 'youtube.com': 'YouTube', 'tiktok.com': 'TikTok' };
+  return String(s || '').split(/[\s,;]+/).filter(u => /^(https?:\/\/)?([\w-]+\.)+[a-z]{2,}\/\S+$/i.test(u)).slice(0, 8).map(u => { const full = u.replace(/^(?!https?:)/i, 'https://'), host = full.split('/')[2].toLowerCase().replace(/^(www|m)\./, ''); return [names[host] || host.split('.')[0].replace(/^./, c => c.toUpperCase()), full]; });
 }
 
 /** The small portrait, so that his face shows when he calls. Folded as address books expect; left out if it cannot be read. */
@@ -157,10 +163,10 @@ function photo_() {
 }
 
 // ---- Marcel's own page -----------------------------------------------------------------------------------------------------
-function mine_() { warm_(); return { ok: true, seed: get_('VIP'), phone: get_('PHONE') || '', email: get_('EMAIL') || '', telegram: !!(get_('TG_TOKEN') && get_('TG_CHAT')) }; }
+function mine_() { warm_(); return { ok: true, seed: get_('VIP'), phone: get_('PHONE') || '', email: get_('EMAIL') || '', social: get_('SOCIAL') || '', telegram: !!(get_('TG_TOKEN') && get_('TG_CHAT')) }; }
 
 function set_(b) {
-  if (b.phone != null) put_('PHONE', String(b.phone).replace(/[^\d+ ()-]/g, '').slice(0, 30)); if (b.email != null) put_('EMAIL', String(b.email).trim().slice(0, 120)); let say = 'Saved.';
+  if (b.phone != null) put_('PHONE', String(b.phone).replace(/[^\d+ ()-]/g, '').slice(0, 30)); if (b.email != null) put_('EMAIL', String(b.email).trim().slice(0, 120)); if (b.social != null) put_('SOCIAL', String(b.social).trim().slice(0, 500)); let say = 'Saved.';
   if (b.bot) { put_('TG_TOKEN', String(b.bot).trim()); const u = telegram_('getUpdates', {}).result || [], m = u.map(q => q.message).filter(Boolean).pop(); if (m) { put_('TG_CHAT', String(m.chat.id)); say = 'Saved. Telegram will ping you too.'; } else say = 'Saved. Send your bot any message, then press Save again.'; }
   return Object.assign(mine_(), { say: say });
 }
