@@ -10,6 +10,7 @@ const put = (p, t) => { const f = `${OUT}/${p}`; mkdirSync(f.slice(0, f.lastInde
 const link = (to, depth) => !PREVIEW ? '/' + to : (depth ? '../'.repeat(depth) : '') + (to === '' ? 'index.html' : to.endsWith('/') ? to + 'index.html' : to);
 const live = ids => ids.map(i => ({ id: i, ...S.profiles[i] })).filter(p => p.url);
 const cards = (ids, most = 9) => `<ul class="cards">${live(ids).slice(0, most).map(p => `<li><a href="${esc(p.url)}" rel="me noopener">${esc(p.label)}<small>${esc(p.what)}</small></a></li>`).join('')}</ul>`;
+const roles = S.roles.split('. ').map(t => `<span>${esc(t.replace(/\.$/, ''))}.</span>`).join(' '); // one role to a line
 const person = { '@context': 'https://schema.org', '@type': 'Person', '@id': S.url + '#person', name: S.name, url: S.url, image: S.url + S.press[0].file, jobTitle: ['Quantum physicist', 'PhD candidate', 'Venture Fellow'], description: S.bio50,
   affiliation: [{ '@type': 'CollegeOrUniversity', name: 'Imperial College London', url: 'https://www.imperial.ac.uk/' }, { '@type': 'Organization', name: 'Creator Fund', url: 'https://thecreatorfund.com/' }],
   alumniOf: [{ '@type': 'CollegeOrUniversity', name: 'University of Cambridge' }, { '@type': 'CollegeOrUniversity', name: 'University College London' }],
@@ -66,11 +67,11 @@ put('index.html', page({ title: PREVIEW ? 'mordar.ski' : `${S.name}, quantum phy
   scripts: `<script type="module" src="site.js${V}"></script>`,
   body: `<a class="skip" href="#contact">Skip to contact</a>
 <canvas id="world" aria-hidden="true"></canvas>
-${iris(0)}<header class="bar"><a class="mark" href="#top">mordar.ski</a><nav><a href="#research">Research</a><a href="#venture">Venture</a><a href="#diplomacy">Diplomacy</a><a class="cta" href="#contact">Exchange contact</a></nav></header>
+<header class="bar"><a class="mark" href="#top">mordar.ski</a><nav><a href="#research">Research</a><a href="#venture">Venture</a><a href="#diplomacy">Diplomacy</a><a class="cta" href="#contact">Exchange contact</a></nav></header>
 <main id="top">
-<section id="hero" data-hour="0"><div class="stage">
+${iris(0)}<section id="hero" data-hour="0"><div class="stage">
 <h1>${esc(S.name)}</h1>
-<div class="foot"><div><p class="roles">${S.roles.split('. ').map(t => `<span>${esc(t.replace(/\.$/, ''))}.</span>`).join(' ')}</p><a class="act" href="${esc(S.profiles.linkedin.url)}" rel="me noopener">Connect on LinkedIn</a></div></div>
+<div class="foot"><div><p class="roles">${roles}</p><a class="act" href="${esc(S.profiles.linkedin.url)}" rel="me noopener">Connect on LinkedIn</a></div></div>
 <a class="down" href="#research" aria-label="Continue to Research"><svg viewBox="0 0 40 20" aria-hidden="true"><path d="M4 4l16 12L36 4"/></svg></a>
 </div></section>
 <section id="research" data-hour="1"><div class="stage">
@@ -97,8 +98,8 @@ put('card/index.html', page({ title: S.name, desc: S.roles, path: 'card/', depth
   head: PREVIEW ? '' : '<link rel="manifest" href="/card/manifest.webmanifest"><link rel="apple-touch-icon" href="/icon-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">\n',
   scripts: `<script type="module" src="${link('site.js', 1)}${V}"></script>`,
   body: `<canvas id="world" aria-hidden="true"></canvas>
-${iris(1)}<main class="stage" id="face">
-<div class="who"><h1>${esc(S.name)}</h1><p class="roles">${esc(S.roles)}</p><p class="city">${esc(S.city)}</p>
+<main class="stage" id="face">
+${iris(1)}<div class="who"><h1>${esc(S.name)}</h1><p class="roles">${roles}</p><p class="city">${esc(S.city)}</p>
 ${cards(['linkedin', 'scholar', 'creator', 'imperial', 'orcid'], 4)}
 <button class="go" id="open">Exchange contact</button></div>
 </main>
@@ -133,7 +134,7 @@ put('card/manifest.webmanifest', JSON.stringify({ name: S.name, short_name: 'Mar
 
 for (const f of ['world.js', 'site.js', 'exchange.js', 'press.js', 'me.js', 'qr.js', 'style.css']) if (existsSync('src/' + f)) writeFileSync(`${OUT}/${f}`, readFileSync('src/' + f, 'utf8').replace(/from '\.\/(\w+)\.js'/g, `from './$1.js${V}'`));
 cpSync('src/fonts', OUT + '/fonts', { recursive: true }); cpSync('static', OUT, { recursive: true });
-if (!PREVIEW && existsSync('src/sw.js')) put('sw.js', readFileSync('src/sw.js', 'utf8').replaceAll('__V__', V.slice(1)));
+if (!PREVIEW && existsSync('src/sw.js')) put('sw.js', readFileSync('src/sw.js', 'utf8').replaceAll('__V__', V.slice(1)).replace('__PORTRAIT__', '/' + (S.portrait || 'icon-192.png')));
 if (PREVIEW) { for (const f of ['sw.js', 'me/index.html', 'me.js', 'qr.js']) rmSync(`${OUT}/${f}`, { force: true }); }
 if (!PREVIEW) { // a QR code for closing slides, badges and NFC stickers
   const { encode } = await import('./src/qr.js'), q = encode(S.url + 'card/', { ecc: 'M', border: 2 });
