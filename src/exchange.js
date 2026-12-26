@@ -8,7 +8,7 @@ export function exchange(D) {
   function about(t) { met = t; const c = $('#context'); c.textContent = t; c.hidden = !t; } about(met);
   if (!D.api && !D.preview) { // no script behind the site yet: point to LinkedIn instead
     const a = document.createElement('a'); a.className = 'go'; a.href = D.linkedin; a.textContent = 'Connect on LinkedIn'; form.hidden = true; $('#done').hidden = false; $('#done-title').textContent = 'Say hello on LinkedIn'; $('#done-text').textContent = 'The form opens here soon.'; $('#done').append(a); document.documentElement.classList.add('asked');
-    const s = $('#sheet'); $('#open')?.addEventListener('click', () => s.showModal()); $('#close')?.addEventListener('click', () => s.close()); return out;
+    const s = $('#sheet-form'); $('#open')?.addEventListener('click', () => s.showModal()); $('#close')?.addEventListener('click', () => s.close()); return out;
   }
   const hint = $('#say').textContent, say = t => { $('#say').textContent = t; }, need = ['name', 'email'], values = () => Object.fromEntries(new FormData(form));
   const progress = () => { const v = values(); out.open = Math.max(out.open > .8 ? out.open : 0, (v.name ? .2 : 0) + (/\S+@\S+\.\S+/.test(v.email) ? .25 : 0) + ['phone', 'org', 'linkedin', 'social'].reduce((n, k) => n + (v[k] ? .04 : 0), 0)); }; form.addEventListener('input', progress);
@@ -25,6 +25,6 @@ export function exchange(D) {
     try { await send(b); } catch (err) { btn.disabled = false; if (err.said) return say(err.said); store.set('unsent', b); say('No signal. It is saved on this device and sends itself when you are back online.'); } });
   $('#yes')?.addEventListener('click', () => { $('#inbox').hidden = true; unlocked(''); }); $('#no')?.addEventListener('click', () => { $('#inbox').hidden = true; done('Sent.', 'A decline stays private: the visitor keeps seeing this.', false); });
   if (!D.preview && D.api) { const u = store.get('unsent'), p = store.get('ask'), retry = () => { const b = store.get('unsent'); if (b) send(b).catch(() => {}); }; addEventListener('online', retry); if (u) retry(); else if (p && Date.now() - p.at < 6048e5) follow(p); }
-  const sheet = $('#sheet'); $('#open')?.addEventListener('click', () => sheet.showModal()); $('#close')?.addEventListener('click', () => sheet.close()); if (sheet && vip) sheet.showModal();
+  const sheet = $('#sheet-form'); $('#open')?.addEventListener('click', () => sheet.showModal()); $('#close')?.addEventListener('click', () => sheet.close()); if (sheet && vip) sheet.showModal();
   return out;
 }
