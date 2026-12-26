@@ -5,7 +5,7 @@
   "updated": "2026-12-26",
   "question": "How much of a quantum guarantee survives the real world?",
   "roles": "Quantum physicist at Imperial College London. Venture Fellow at Creator Fund.",
-  "portrait": "iris.jpg",
+  "portrait": "portrait-cut.webp",
   "profiles": {
     "scholar": {
       "label": "Google Scholar",
@@ -105,32 +105,36 @@
     {
       "title": "What It Costs Quantum Observers to Disagree",
       "venue": "arXiv, 2026",
-      "url": "https://arxiv.org/abs/2612.39952"
+      "url": "https://arxiv.org/abs/2612.39952",
+      "figure": "labs"
     },
     {
       "title": "Authenticating Quantum Key Distribution Through Random Position Checks",
       "venue": "arXiv, 2026",
-      "url": "https://arxiv.org/abs/2611.26542"
+      "url": "https://arxiv.org/abs/2611.26542",
+      "figure": "rounds"
     },
     {
       "title": "Learnt Attacks on Quantum Key Distribution",
       "venue": "arXiv and NeurIPS, 2026",
-      "url": "https://arxiv.org/abs/2610.01792"
+      "url": "https://arxiv.org/abs/2610.01792",
+      "figure": "attack"
     },
     {
       "title": "Physical Synchronisation for Anomaly Detection in Epidemic Blockchain Consensus",
       "venue": "Scientific Reports, 2026",
-      "url": "https://doi.org/10.1038/s41598-026-61354-4"
+      "url": "https://doi.org/10.1038/s41598-026-61354-4",
+      "figure": "crowd"
     },
     {
       "title": "Quantum Switch on Graph States and Pauli Operations",
       "venue": "New Journal of Physics, 2026",
-      "url": "https://doi.org/10.1088/1367-2630/aec981"
+      "url": "https://doi.org/10.1088/1367-2630/aec981",
+      "figure": "icosian"
     }
   ],
   "contact": {
-    "title": "Exchange contact",
-    "line": "Leave your details. Mine come back once I have said yes."
+    "title": "Exchange contact"
   },
   "topics": [
     "What quantum guarantees are worth outside the laboratory",
@@ -176,7 +180,7 @@
   ],
   "press": [
     {
-      "label": "Against the night",
+      "label": "Dark background",
       "file": "portrait-night.jpg"
     },
     {
