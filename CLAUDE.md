@@ -23,13 +23,16 @@ Marcel Mordarski's site: one plain, one horizon, one walk from night to night. E
 - Research: walking raises the coupling until the fireflies fall into step (Kuramoto). A click is a flash they answer, near ones first.
 - Venture: a click draws another fund of forty from real outcomes.
 - Diplomacy: each item is a bridge; four of them lock the two shores (Adler).
-- Contact: the two rings open into an eye as the form fills, and fully once he has said yes.
+- Contact and card: his portrait is the pupil; the two rings open into an eye as the form fills, and fully once he has said yes.
 
 ## Design tokens
 - `--night #04060d`, `--amber #ffab57`, `--ink` (bone 246 232 207 at night, umber 34 22 13 by day), `--shade` (the hour's own shadow behind words).
 - Type: Gloock for names, titles and the one question; Jost for everything else. Nothing below 13px.
 - `HOURS` in `world.js` holds the five skies: zenith, middle, horizon, sun, ground, mirror and sun position, bloom.
 - Titles top left, content bottom left, credentials bottom right. On phones one column, buttons 44px or taller.
+
+## Portraits
+- `static/iris.jpg` (pupil), `static/card-photo.jpg` (inside the contact card, keep under 10 kB), `static/portrait-night.jpg` and `static/portrait-stage.jpg` (press downloads, listed under `press` in `site.json`). The face is never retouched; only the background was replaced.
 
 ## Data
 - paper: `{ title, venue, url }`; bridge: `{ label, when }`; profile: `{ label, what, url }`.

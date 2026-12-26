@@ -10,11 +10,11 @@ const put = (p, t) => { const f = `${OUT}/${p}`; mkdirSync(f.slice(0, f.lastInde
 const link = (to, depth) => !PREVIEW ? '/' + to : (depth ? '../'.repeat(depth) : '') + (to === '' ? 'index.html' : to.endsWith('/') ? to + 'index.html' : to);
 const live = ids => ids.map(i => ({ id: i, ...S.profiles[i] })).filter(p => p.url);
 const cards = ids => `<ul class="cards">${live(ids).map(p => `<li><a href="${esc(p.url)}" rel="me noopener">${esc(p.label)}<small>${esc(p.what)}</small></a></li>`).join('')}</ul>`;
-const person = { '@context': 'https://schema.org', '@type': 'Person', '@id': S.url + '#person', name: S.name, url: S.url, jobTitle: ['Quantum physicist', 'PhD candidate', 'Venture Fellow'], description: S.bio50,
+const person = { '@context': 'https://schema.org', '@type': 'Person', '@id': S.url + '#person', name: S.name, url: S.url, image: S.url + S.press[0].file, jobTitle: ['Quantum physicist', 'PhD candidate', 'Venture Fellow'], description: S.bio50,
   affiliation: [{ '@type': 'CollegeOrUniversity', name: 'Imperial College London', url: 'https://www.imperial.ac.uk/' }, { '@type': 'Organization', name: 'Creator Fund', url: 'https://thecreatorfund.com/' }],
   alumniOf: [{ '@type': 'CollegeOrUniversity', name: 'University of Cambridge' }, { '@type': 'CollegeOrUniversity', name: 'University College London' }],
   knowsAbout: ['quantum cryptography', 'quantum key distribution', 'quantum machine learning', 'reinforcement learning', 'venture capital', 'scientific diplomacy'],
-  homeLocation: { '@type': 'City', name: S.city }, sameAs: Object.values(S.profiles).map(p => p.url).filter(u => u && !/search|symposium|ted\.com/.test(u)) };
+  homeLocation: { '@type': 'City', name: S.city }, sameAs: Object.values(S.profiles).map(p => p.url).filter(u => u && !/search|symposium/.test(u)) };
 
 const page = ({ title, desc, path, depth, body, cls = '', data = null, scripts = '', head = '', robots = '' }) => `<!doctype html>
 <html lang="en-GB"${cls ? ` class="${cls}"` : ''}>
@@ -37,6 +37,8 @@ ${data ? `<script type="application/json" id="data">${JSON.stringify(data).repla
 `;
 const PREVIEW_NOTE = { '': 'A personal website in one continuous 3D walk across a mirror-like plain: a name on long thin legs before two rings of entangled light, fireflies that fall into step, stones on stalks, bridges of light between two shores, and a contact exchange. Scroll, move the cursor through it, click the fireflies or the stones, tap the bridges.', 'card/': 'A mobile business card with rings of light and a contact exchange button.', 'press/': 'A press page with short and long biographies to copy, topics and portraits.', 'me/': 'A private page that shows a changing QR code for swapping contacts face to face.' };
 
+// the portrait lives in the pupil; world.js makes room for it and site.js keeps it in place
+const iris = depth => S.portrait ? `<img class="iris" id="iris" src="${link(S.portrait, depth)}" alt="Portrait of ${esc(S.name)}" width="640" height="640">\n` : '';
 const form = where => `<form id="form" class="form" novalidate>
 <p class="context" id="context" hidden></p>
 <div class="fields">
@@ -44,13 +46,15 @@ const form = where => `<form id="form" class="form" novalidate>
 <label>Email<input id="f-email" name="email" type="email" inputmode="email" autocomplete="email" required maxlength="120"></label>
 <label>Phone<input id="f-phone" name="phone" type="tel" autocomplete="tel" maxlength="40"></label>
 <label>Organisation<input id="f-org" name="org" autocomplete="organization" maxlength="100"></label>
-<label class="wide">Note <span>optional</span><input id="f-note" name="note" maxlength="400"></label>
+<label>LinkedIn<input id="f-linkedin" name="linkedin" autocomplete="url" autocapitalize="none" spellcheck="false" maxlength="160"></label>
+<label>Other social media<input id="f-social" name="social" autocapitalize="none" spellcheck="false" maxlength="200"></label>
+<label class="wide">Note<input id="f-note" name="note" maxlength="400"></label>
 <label class="trap" aria-hidden="true">Leave this empty<input name="website" tabindex="-1" autocomplete="off"></label>
 </div>
 <button class="go" id="send">Exchange contact</button>
-<p class="fine" id="say" role="status">Your details go to Marcel and nobody else.</p>
+<p class="fine" id="say" role="status">Only name and email are needed. Your details go to Marcel and nobody else.</p>
 </form>
-<div class="done" id="done" hidden tabindex="-1"><h3 id="done-title">Sent</h3><p id="done-text"></p><button class="go" id="save" hidden>Save contact (.vcf)</button></div>
+<div class="done" id="done" hidden tabindex="-1"><h3 id="done-title">Sent</h3><p id="done-text"></p><button class="go" id="save" hidden>Save contact (.vcf)</button><a class="act" id="link" href="${esc(S.profiles.linkedin.url)}" rel="noopener" hidden>Connect on LinkedIn</a></div>
 ${PREVIEW ? `<aside class="inbox" id="inbox" hidden><p>Preview only: this is what reaches you by email.</p><b id="inbox-who"></b><p id="inbox-what"></p><div><button id="yes">Approve and sync</button><button id="no">Decline</button></div></aside>` : ''}`;
 
 const P = S.pillars, data = { site: process.env.SITE || S.url, api: process.env.API || S.api, preview: PREVIEW, portrait: !!S.portrait, linkedin: S.profiles.linkedin.url };
@@ -62,7 +66,7 @@ put('index.html', page({ title: PREVIEW ? 'mordar.ski' : `${S.name}, quantum phy
   scripts: `<script type="module" src="site.js${V}"></script>`,
   body: `<a class="skip" href="#contact">Skip to contact</a>
 <canvas id="world" aria-hidden="true"></canvas>
-<header class="bar"><a class="mark" href="#top">mordar.ski</a><nav><a href="#research">Research</a><a href="#venture">Venture</a><a href="#diplomacy">Diplomacy</a><a class="cta" href="#contact">Exchange contact</a></nav></header>
+${iris(0)}<header class="bar"><a class="mark" href="#top">mordar.ski</a><nav><a href="#research">Research</a><a href="#venture">Venture</a><a href="#diplomacy">Diplomacy</a><a class="cta" href="#contact">Exchange contact</a></nav></header>
 <main id="top">
 <section id="hero" data-hour="0"><div class="stage">
 <h1>${esc(S.name)}</h1>
@@ -84,7 +88,7 @@ put('index.html', page({ title: PREVIEW ? 'mordar.ski' : `${S.name}, quantum phy
 <section id="contact" data-hour="4"><div class="stage">
 <div class="head"><h2>${esc(S.contact.title)}</h2><p class="line">${esc(S.contact.line)}</p></div>
 <div class="exchange">${form('home')}</div>
-<footer>${cards(['linkedin', 'scholar', 'imperial', 'orcid', 'creator', 'github', 'tedx'])}<p><a href="${link('press/', 0)}">Press</a><a href="${link('card/', 0)}">Card</a><a href="${link('llms.txt', 0)}">For machines</a></p></footer>
+<footer>${cards(['linkedin', 'scholar', 'imperial', 'orcid', 'creator', 'github'])}<p><a href="${link('press/', 0)}">Press</a><a href="${link('card/', 0)}">Card</a><a href="${link('llms.txt', 0)}">For machines</a></p></footer>
 </div></section>
 </main>` }));
 
@@ -93,10 +97,9 @@ put('card/index.html', page({ title: S.name, desc: S.roles, path: 'card/', depth
   head: PREVIEW ? '' : '<link rel="manifest" href="/card/manifest.webmanifest"><link rel="apple-touch-icon" href="/icon-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">\n',
   scripts: `<script type="module" src="${link('site.js', 1)}${V}"></script>`,
   body: `<canvas id="world" aria-hidden="true"></canvas>
-<main class="stage" id="face">
-<div class="iris">${S.portrait ? `<img src="${link(S.portrait, 1)}" alt="${esc(S.name)}" width="320" height="320">` : ''}</div>
+${iris(1)}<main class="stage" id="face">
 <div class="who"><h1>${esc(S.name)}</h1><p class="roles">${esc(S.roles)}</p><p class="city">${esc(S.city)}</p>
-${cards(['linkedin', 'scholar', 'creator', 'imperial', 'orcid'])}
+${cards(['linkedin', 'scholar', 'creator', 'imperial'])}
 <button class="go" id="open">Exchange contact</button></div>
 </main>
 <dialog id="sheet" aria-labelledby="sheet-title"><button class="close" id="close" aria-label="Close">Close</button><h2 id="sheet-title">${esc(S.contact.title)}</h2><p class="line">${esc(S.contact.line)}</p>${form('card')}</dialog>` }));
@@ -108,7 +111,7 @@ put('press/index.html', page({ title: `Press, ${S.name}`, desc: `Biographies, to
   body: `<header class="bar"><a class="mark" href="${link('', 1)}">mordar.ski</a><nav><a class="cta" href="${link('', 1)}#contact">Exchange contact</a></nav></header>
 <main><h1>Press</h1>${bio(50, S.bio50)}${bio(150, S.bio150)}
 <section class="bio"><h2>Topics</h2><ul>${S.topics.map(t => `<li>${esc(t)}</li>`).join('')}</ul></section>
-<section class="bio"><h2>Portraits</h2>${S.portrait ? `<p><a href="${link(S.portrait, 1)}" download>Portrait, high resolution</a></p>` : '<p>On request.</p>'}</section></main>` }));
+<section class="bio"><h2>Portraits</h2><ul class="shots">${S.press.map(p => `<li><a href="${link(p.file, 1)}" download><img src="${link(p.file, 1)}" alt="${esc(S.name)}, ${esc(p.label.toLowerCase())}" loading="lazy" width="400" height="400"><span>${esc(p.label)}</span></a></li>`).join('')}</ul></section></main>` }));
 
 // ---- me: the QR for his own phone ---------------------------------------------------------------------------------------
 put('me/index.html', page({ title: 'My QR', desc: 'Private.', path: 'me/', depth: 1, cls: 'me', robots: 'noindex', data, scripts: `<script type="module" src="${link('me.js', 1)}${V}"></script>`,
