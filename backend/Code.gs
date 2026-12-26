@@ -26,7 +26,6 @@ const json_ = o => ContentService.createTextOutput(JSON.stringify(o)).setMimeTyp
 
 // ---- run once ------------------------------------------------------------------------------------------------
 function start() {
-  if (!get_('SECRET')) put_('SECRET', random_());
   if (!get_('OWNER')) return renew_();
   letter_();
 }
@@ -179,7 +178,8 @@ function set_(b) {
   return Object.assign(mine_(), { say: say });
 }
 
-function renew_() { put_('OWNER', random_()); put_('VIP', random_()); letter_(); return { ok: true, say: 'A new link is in your inbox. The old one has stopped working.' }; }
+/** Every key at once: his page, the QR code and the signature under approval links. */
+function renew_() { for (const k of ['OWNER', 'VIP', 'SECRET']) put_(k, random_()); letter_(); return { ok: true, say: 'A new link is in your inbox. The old one has stopped working, and so have approval links you have not used yet.' }; }
 
 /** The QR code on his phone carries the number of a five-minute window and its signature; it is good for half an hour. */
 function vip_(v) {
