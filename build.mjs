@@ -89,7 +89,7 @@ ${iris(0)}<section id="hero" data-hour="0"><div class="stage">
 <section id="contact" data-hour="4"><div class="stage">
 <div class="head"><h2>${esc(S.contact.title)}</h2><p class="line">${esc(S.contact.line)}</p></div>
 <div class="exchange">${form('home')}</div>
-<footer>${cards(['linkedin', 'scholar', 'imperial', 'orcid', 'creator', 'github'])}<p><a href="${link('press/', 0)}">Press</a><a href="${link('card/', 0)}">Card</a><a href="${link('llms.txt', 0)}">For machines</a></p></footer>
+<footer>${cards(['linkedin', 'scholar', 'imperial', 'orcid', 'creator', 'github'])}<p><a href="${link('press/', 0)}">Press</a><a href="${link('card/', 0)}">Card</a></p></footer>
 </div></section>
 </main>` }));
 
