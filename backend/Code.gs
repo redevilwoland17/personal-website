@@ -9,14 +9,14 @@
  *
  *   start()    run once by hand: emails Marcel his private link
  *   check()    run by hand when something seems wrong: tries every service, changes nothing, writes to the log
- *   doGet      ?a=feed: his publications from Google Scholar, and talks added on his own page
+ *   doGet      ?a=feed: new papers from arXiv and Crossref, and the talks he added on his own page
  *   doPost     ask, state (visitors); decide, me, set, talk, renew (Marcel only, signed or keyed)
  */
 
 const SITE = 'https://mordar.ski/';
 const NAME = 'Marcel Mordarski';
 const LINKS = [['LinkedIn', 'https://www.linkedin.com/in/marcel-mordarski/'], ['Google Scholar', 'https://scholar.google.com/citations?user=wEsiffcAAAAJ'], ['ORCID', 'https://orcid.org/0009-0003-1762-2260'], ['GitHub', 'https://github.com/redevilwoland17']]; // written on his card
-const SCHOLAR = 'https://scholar.google.com/citations?user=wEsiffcAAAAJ&hl=en&sortby=pubdate&pagesize=100';
+const SINCE = '2026-12-01'; // papers older than this are in content/site.json, copied from his Google Scholar profile, which turns scripts away
 const HOUR = 36e5, DAY = 24 * HOUR, WINDOW = 3e5; // the QR code changes every five minutes
 
 const props_ = () => PropertiesService.getScriptProperties();
@@ -40,7 +40,7 @@ function letter_() {
 const me_ = () => Session.getEffectiveUser().getEmail();
 
 function check() {
-  const tries = { contacts: () => { People.ContactGroups.list({ pageSize: 1 }); People.People.searchContacts({ query: '', readMask: 'emailAddresses', pageSize: 1 }); return 'reachable'; }, mail: () => MailApp.getRemainingDailyQuota() + ' messages left today', portrait: () => photo_() ? 'found' : 'missing', 'Google Scholar': () => scholar_().length + ' publications', arXiv: () => papers_().length + ' papers', 'his page': () => get_('OWNER') && get_('VIP') && get_('SECRET') ? 'ready' : 'run start() first', 'contact file': () => lines_('PHONES', 'PHONE').length + ' phone numbers and ' + lines_('EMAILS', 'EMAIL').length + ' email addresses', telegram: () => get_('TG_CHAT') ? 'connected' : 'not connected' };
+  const tries = { contacts: () => { People.ContactGroups.list({ pageSize: 1 }); People.People.searchContacts({ query: '', readMask: 'emailAddresses', pageSize: 1 }); return 'reachable'; }, mail: () => MailApp.getRemainingDailyQuota() + ' messages left today', portrait: () => photo_() ? 'found' : 'missing', arXiv: () => arxiv_().length + ' new', Crossref: () => journals_().length + ' new', 'his page': () => get_('OWNER') && get_('VIP') && get_('SECRET') ? 'ready' : 'run start() first', 'contact file': () => lines_('PHONES', 'PHONE').length + ' phone numbers and ' + lines_('EMAILS', 'EMAIL').length + ' email addresses', telegram: () => get_('TG_CHAT') ? 'connected' : 'not connected' };
   for (const k in tries) { let out; try { out = tries[k](); } catch (x) { out = 'FAILED: ' + x.message; } console.log(k + ': ' + out); }
 }
 
@@ -188,41 +188,30 @@ function vip_(v) {
 }
 
 // ---- what is new -----------------------------------------------------------------------------------------------------------------
-/** The publications are his Google Scholar profile, read again twice a day when somebody visits. If Scholar does not answer, the last good copy stays. */
+/** New papers come from the two registries that have them first, arXiv for preprints and Crossref for journals and proceedings. They are read again every six hours when somebody visits; whatever does not answer keeps its last good list. */
 function feed_() {
-  const cache = CacheService.getScriptCache(); if (!cache.get('fresh')) { cache.put('fresh', '1', 900); try { const s = scholar_(); if (s.length > 4) { put_('PAPERS', JSON.stringify(ahead_(homes_(s)).slice(0, 30))); cache.put('fresh', '1', 21600); } } catch (x) { console.warn('Google Scholar: ' + x); } }
+  const cache = CacheService.getScriptCache(); if (!cache.get('fresh')) { cache.put('fresh', '1', 900); if (papers_()) cache.put('fresh', '1', 21600); }
   return { papers: JSON.parse(get_('PAPERS') || '[]'), talks: talks_() };
 }
 
+function papers_() {
+  const had = JSON.parse(get_('PAPERS') || '[]'), pre = p => /^arXiv/.test(p.venue), read = f => { try { return f(); } catch (x) { console.warn(x.message); return null; } }, a = read(arxiv_), j = read(journals_), out = j || had.filter(p => !pre(p));
+  put_('PAPERS', JSON.stringify(out.concat((a || had.filter(pre)).filter(p => !out.some(q => alike_(p.title, q.title)))).sort((x, y) => x.date < y.date ? 1 : -1).slice(0, 30))); return !!(a && j); // a preprint makes way for its journal version
+}
+
+const alike_ = (a, b) => { const k = t => t.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().slice(0, 30); return k(a) === k(b); };
 const plain_ = s => String(s || '').replace(/<[^>]*>/g, '').replace(/&#(x?)([\da-f]+);/gi, (m, h, n) => String.fromCodePoint(parseInt(n, h ? 16 : 10))).replace(/&(quot|lt|gt|nbsp);/g, (m, k) => ({ quot: '"', lt: '<', gt: '>', nbsp: ' ' }[k])).replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
-const same3_ = (a, b) => { const k = t => t.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().slice(0, 30); return k(a) === k(b); };
-/** Scholar keeps a title as each journal wrote it; the site writes them all alike. */
+/** Every journal writes its titles its own way; the site writes them all alike. */
 const title_ = t => t.replace(/[^\s\u2013\u2014-]+/g, (w, at) => /[A-Z]/.test(w) || at && /^(a|an|and|as|at|but|by|for|from|in|nor|of|on|or|per|the|to|via|vs|with)$/.test(w) ? w : w.replace(/^([("\u201c]?)([a-z])/, (m, q, c) => q + c.toUpperCase()));
 
-function scholar_() {
-  const r = UrlFetchApp.fetch(SCHOLAR, { muteHttpExceptions: true }); if (r.getResponseCode() !== 200) throw Error('answered ' + r.getResponseCode());
-  return r.getContentText().split(/<tr[^>]*class="gsc_a_tr"/).slice(1).map(h => {
-    const title = plain_((h.match(/class="gsc_a_at"[^>]*>([\s\S]*?)<\/a>/) || [])[1]), grey = [...h.matchAll(/class="gs_gray"[^>]*>([\s\S]*?)<\/div>/g)].map(m => plain_(m[1])), year = (h.match(/class="gsc_a_h[^"]*"[^>]*>(\d{4})</) || [])[1] || '', at = grey[1] || '', arxiv = (at.match(/arXiv:(\d{4}\.\d{4,5})/i) || [])[1], id = (h.match(/citation_for_view=([\w-]+:[\w-]+)/) || [])[1];
-    const venue = arxiv ? 'arXiv' : /neural information processing/i.test(at) ? 'NeurIPS' : at.replace(/,?\s*\d{4}$/, '').replace(/\s+\d[\d\s(),:.\u2013-]*$/, '').trim();
-    return { title: title_(title), venue: [venue, year].filter(Boolean).join(', '), url: arxiv ? 'https://arxiv.org/abs/' + arxiv : 'https://scholar.google.com/citations?view_op=view_citation&hl=en&citation_for_view=' + id };
-  }).filter(p => p.title);
+function arxiv_() {
+  const r = UrlFetchApp.fetch('https://export.arxiv.org/api/query?search_query=au:%22Marcel+Mordarski%22&sortBy=submittedDate&sortOrder=descending&max_results=40', { muteHttpExceptions: true }); if (r.getResponseCode() !== 200) throw Error('arXiv answered ' + r.getResponseCode());
+  const ns = XmlService.getNamespace('http://www.w3.org/2005/Atom'); return XmlService.parse(r.getContentText()).getRootElement().getChildren('entry', ns).map(e => { const date = e.getChildText('published', ns).slice(0, 10); return { title: title_(plain_(e.getChildText('title', ns))), venue: 'arXiv, ' + date.slice(0, 4), url: e.getChildText('id', ns).replace(/^http:/, 'https:').replace(/v\d+$/, ''), date: date }; }).filter(p => p.date >= SINCE);
 }
 
-/** Where Scholar names no arXiv number, Crossref may know the paper's own address. It counts only if the whole title agrees. */
-function homes_(list) {
-  const had = JSON.parse(get_('PAPERS') || '[]'), flat = t => t.toLowerCase().replace(/[^a-z0-9]+/g, ''), away = p => /scholar\.google/.test(p.url); let asked = 0;
-  for (const p of list.filter(away)) { const old = had.find(q => q.title === p.title && !away(q)); if (old) p.url = old.url; else if (asked++ < 5) try { const m = (JSON.parse(UrlFetchApp.fetch('https://api.crossref.org/works?rows=1&select=DOI,title&query.bibliographic=' + encodeURIComponent(p.title), { muteHttpExceptions: true }).getContentText()).message.items || [])[0]; if (m && flat(m.title[0]) === flat(p.title)) p.url = 'https://doi.org/' + m.DOI; } catch (x) { /* the Scholar entry will do */ } }
-  return list;
-}
-
-/** A preprint can be on arXiv for days before Scholar lists it: until then it goes on top. */
-function ahead_(list) {
-  try { const num = p => +((p.url.match(/abs\/(\d{4}\.\d+)/) || [])[1] || 0), newest = Math.max(0, ...list.map(num)); return papers_().filter(p => num(p) > newest && !list.some(q => same3_(p.title, q.title))).map(p => ({ title: title_(p.title), venue: p.venue, url: p.url })).concat(list); } catch (x) { console.warn('arXiv: ' + x); return list; }
-}
-
-function papers_() {
-  const x = UrlFetchApp.fetch('https://export.arxiv.org/api/query?search_query=au:%22Marcel+Mordarski%22&sortBy=submittedDate&sortOrder=descending&max_results=5', { muteHttpExceptions: true }); if (x.getResponseCode() !== 200) return [];
-  const ns = XmlService.getNamespace('http://www.w3.org/2005/Atom'); return XmlService.parse(x.getContentText()).getRootElement().getChildren('entry', ns).map(e => ({ title: e.getChildText('title', ns).replace(/\s+/g, ' ').trim(), url: e.getChildText('id', ns).replace(/^http:/, 'https:').replace(/v\d+$/, ''), venue: 'arXiv, ' + e.getChildText('published', ns).slice(0, 4) }));
+function journals_() {
+  const r = UrlFetchApp.fetch('https://api.crossref.org/works?query.author=Marcel+Mordarski&filter=from-created-date:' + SINCE + '&rows=100&select=DOI,title,author,container-title,type,created', { muteHttpExceptions: true }); if (r.getResponseCode() !== 200) throw Error('Crossref answered ' + r.getResponseCode());
+  return JSON.parse(r.getContentText()).message.items.filter(w => /^(journal-article|proceedings-article|book-chapter)$/.test(w.type) && w.title && !/^(\w+ )?(correction|erratum|corrigendum)\b/i.test(w.title[0]) && (w.author || []).some(a => /^mordarski$/i.test(a.family || '') && /^marcel\b/i.test(a.given || ''))).map(w => { const at = plain_((w['container-title'] || [])[0]), date = w.created['date-time'].slice(0, 10); return { title: title_(plain_(w.title[0])), venue: ((at.match(/\(([A-Z][\w&-]{2,9})\)$/) || [])[1] || at) + ', ' + date.slice(0, 4), url: 'https://doi.org/' + w.DOI, date: date }; });
 }
 
 /** Talks and press: he pastes a link on his own page, and the title, the place and the date are read from it. What he types himself wins. */
