@@ -7,14 +7,15 @@ const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [..
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, side = matchMedia('(min-width: 901px)'), clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), box = e => e.getBoundingClientRect();
 const ex = exchange(D); // the form; ex.open runs from 0 (nothing typed) to 1 (approved)
 
-// publications come straight from his Google Scholar profile, through the script behind the site; the built-in copy stands in when that cannot be reached
+// the publications are a copy of his Google Scholar profile; what arXiv and the journals have published since then arrives through the script behind the site
 const list = $('#papers'), key = t => brief(t).normalize('NFKD').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().slice(0, 30), root0 = D.preview ? '' : '/';
 const headlines = more => { const e = $('#news'); if (!e || !D.talks) return; const h = news([...more, ...D.talks.filter(t => !more.some(m => m.url === t.url))], root0), t = document.createElement('template'); t.innerHTML = h; if (t.innerHTML !== e.innerHTML) e.innerHTML = h; };
 headlines([]); (async () => {
   if (!D.api || !list) return;
   try {
-    const f = await (await fetch(D.api + '?a=feed')).json(), had = new Map([...list.children].map(li => [key($('a', li).textContent), li])), now = (f.papers || []).map(p => { const li = had.get(key(p.title)); if (li) return li; const n = document.createElement('li'), a = document.createElement('a'), m = document.createElement('small'); n.dataset.figure = 'pulses'; a.href = p.url; a.rel = 'noopener'; a.textContent = brief(p.title); m.textContent = p.venue; n.append(a, m); return n; });
-    if (now.length && (now.length !== list.children.length || now.some((li, i) => li !== list.children[i]))) list.replaceChildren(...new Set(now)); if ((f.talks || []).length) headlines(f.talks);
+    const f = await (await fetch(D.api + '?a=feed')).json(), had = new Map([...list.children].map(li => [key($('a', li).textContent), li]));
+    for (const p of (f.papers || []).filter(p => /^https:/.test(p.url)).sort((a, b) => a.date < b.date ? -1 : 1)) { let li = had.get(key(p.title)); const fresh = !li; if (fresh) { li = document.createElement('li'); li.dataset.figure = 'pulses'; li.innerHTML = '<a rel="noopener"></a><small></small>'; $('a', li).textContent = brief(p.title); had.set(key(p.title), li); } if (fresh || /^arXiv/.test($('small', li).textContent) && !/^arXiv/.test(p.venue)) { $('a', li).href = p.url; $('small', li).textContent = p.venue; } if (fresh) list.prepend(li); } // a preprint takes the name of the journal that prints it
+    if ((f.talks || []).length) headlines(f.talks);
   } catch { /* the built-in list stays */ }
 })();
 if ('serviceWorker' in navigator && !D.preview) addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
