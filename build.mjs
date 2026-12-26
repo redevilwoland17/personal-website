@@ -9,7 +9,7 @@ const put = (p, t) => { const f = `${OUT}/${p}`; mkdirSync(f.slice(0, f.lastInde
 // links: absolute on the domain, relative in a preview
 const link = (to, depth) => !PREVIEW ? '/' + to : (depth ? '../'.repeat(depth) : '') + (to === '' ? 'index.html' : to.endsWith('/') ? to + 'index.html' : to);
 const live = ids => ids.map(i => ({ id: i, ...S.profiles[i] })).filter(p => p.url);
-const cards = ids => `<ul class="cards">${live(ids).map(p => `<li><a href="${esc(p.url)}" rel="me noopener">${esc(p.label)}<small>${esc(p.what)}</small></a></li>`).join('')}</ul>`;
+const cards = (ids, most = 9) => `<ul class="cards">${live(ids).slice(0, most).map(p => `<li><a href="${esc(p.url)}" rel="me noopener">${esc(p.label)}<small>${esc(p.what)}</small></a></li>`).join('')}</ul>`;
 const person = { '@context': 'https://schema.org', '@type': 'Person', '@id': S.url + '#person', name: S.name, url: S.url, image: S.url + S.press[0].file, jobTitle: ['Quantum physicist', 'PhD candidate', 'Venture Fellow'], description: S.bio50,
   affiliation: [{ '@type': 'CollegeOrUniversity', name: 'Imperial College London', url: 'https://www.imperial.ac.uk/' }, { '@type': 'Organization', name: 'Creator Fund', url: 'https://thecreatorfund.com/' }],
   alumniOf: [{ '@type': 'CollegeOrUniversity', name: 'University of Cambridge' }, { '@type': 'CollegeOrUniversity', name: 'University College London' }],
@@ -99,7 +99,7 @@ put('card/index.html', page({ title: S.name, desc: S.roles, path: 'card/', depth
   body: `<canvas id="world" aria-hidden="true"></canvas>
 ${iris(1)}<main class="stage" id="face">
 <div class="who"><h1>${esc(S.name)}</h1><p class="roles">${esc(S.roles)}</p><p class="city">${esc(S.city)}</p>
-${cards(['linkedin', 'scholar', 'creator', 'imperial'])}
+${cards(['linkedin', 'scholar', 'creator', 'imperial', 'orcid'], 4)}
 <button class="go" id="open">Exchange contact</button></div>
 </main>
 <dialog id="sheet" aria-labelledby="sheet-title"><button class="close" id="close" aria-label="Close">Close</button><h2 id="sheet-title">${esc(S.contact.title)}</h2><p class="line">${esc(S.contact.line)}</p>${form('card')}</dialog>` }));

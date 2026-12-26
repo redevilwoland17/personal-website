@@ -13,7 +13,7 @@ Marcel Mordarski's site: one plain, one horizon, one walk from night to night. E
 - Never scroll-jack. Respect `prefers-reduced-motion`; the page must read well without WebGL and without JavaScript.
 
 ## Where things are
-- `content/site.json`: every fact, link and biography. Change words here and nowhere else. A profile with `"url": null` stays hidden until the link exists (Imperial, ORCID).
+- `content/site.json`: every fact, link and biography. Change words here and nowhere else. A profile with `"url": null` stays hidden. Imperial waits under `later`: on 26 December 2026 its page was not visible to the public (404); move it to `url` once it opens without signing in.
 - `build.mjs`: turns it into `dist/` (`node build.mjs`) or a private preview in `preview/` (`--preview`).
 - `src/world.js`: the scenes, raw WebGL2. `src/site.js`: scroll and pointer. `src/exchange.js`: the contact form. `src/me.js`: his private QR page. `src/style.css`: all styles. `src/sw.js`: offline.
 - `backend/Code.gs`: the Google Apps Script behind the form and the approvals. `node backend/test.mjs` tests it; `node backend/dev.mjs` runs the whole site at localhost:8200 with stand-ins for Google.
