@@ -7,10 +7,10 @@ Marcel Mordarski's site: one sheet of paper and one pen. A portrait made of shor
 - Clean before clever. Flat ground, one typeface, black and white, and red for the one thing that stands out. No glow, no gradients, no landscapes, nothing mystical.
 - Very little text. No captions, read-outs or explanations on the drawings. A section gets a title, its links and at most one line that asks the visitor to do something.
 - Every drawing is something a physicist or an investor would draw, and is correct: standard notation, real models or real data, noted in the code. No stock quantum imagery (atoms, cats, Bloch spheres, chandeliers) and no quotations of Dalí. The only nod to him is the double image: a portrait from afar, nothing but strokes up close.
-- Nothing that needs regular care: no diary, no "where I am". The publications follow his Google Scholar profile by themselves; a talk or an article is a link he pastes on his private page.
+- Nothing that needs regular care: no diary, no "where I am". New papers arrive by themselves; a talk or an article is a link he pastes on his private page.
 - LinkedIn belongs to the title page, not to venture capital. The venture section holds the Creator Fund profile and the invitation to founders, nothing else.
 - Never in this repository or in any page: his phone numbers, private email addresses, tokens or keys. They live in the Apps Script's Script Properties.
-- Facts come from his CV or a page that can be linked. The publication list is Google Scholar's, in Scholar's order, nothing left out. Every talk links to a page that confirms it. No TEDx, no television quiz.
+- Facts come from his CV or a page that can be linked. The publication list is his Google Scholar profile, in Scholar's order, nothing left out. Every talk links to a page that confirms it. No TEDx, no television quiz.
 - The header says "Marcel Mordar.ski". The big name on the first page keeps its proper spelling.
 - Never scroll-jack. Respect `prefers-reduced-motion`; the page must read well without WebGL and without JavaScript (his photograph stands in for the drawing).
 
@@ -23,7 +23,7 @@ Marcel Mordarski's site: one sheet of paper and one pen. A portrait made of shor
 
 ## The drawings
 - Portrait: each stroke is a BB84 pulse in one of its four polarisations, drawn by lot; its weight carries the tone. The pointer is the eavesdropper: it guesses a basis for every pulse it touches, half the guesses turn the pulse by 45 degrees, and half of those are errors, in red.
-- Research, one figure per paper (`figure` in `site.json`, scroll or point at a title). A paper without one, such as a new arrival from Google Scholar, gets `pulses`.
+- Research, one figure per paper (`figure` in `site.json`, scroll or point at a title). A paper without one, such as a new arrival, gets `pulses`.
   - `labs` a laboratory inside a laboratory
   - `icosian` a Hamiltonian cycle on the graph of the dodecahedron (a click gives another)
   - `prune` a dense network whose parts are tried one by one until its density settles near 0.09 (a click starts again)
@@ -52,5 +52,5 @@ Marcel Mordarski's site: one sheet of paper and one pen. A portrait made of shor
 
 ## Data
 - paper: `{ title, venue, url, figure }`, title in full, the page shows what stands before the colon; talk: `{ date, where, kind, what, url, picture }`, the next one or else the newest comes first; bridge: `{ label, when }`; profile: `{ label, what, url }`; bios: `{ label, text }`.
-- The papers in `site.json` are the copy that shows while the script answers, or when it cannot. The page matches Scholar's titles to them for the address and the figure.
-- API (`api` in `site.json`): GET `?a=feed` gives `{ papers, talks }`: his Google Scholar profile, read again every six hours when somebody visits, with preprints Scholar does not list yet on top, and the talks he added. POST JSON as text/plain: `ask`, `state`, `decide`, `me`, `set`, `talk`, `renew`; answers carry `ok` or `state`, and `say` for a message to show.
+- Google Scholar turns scripts away (it answers 403, tried on 27 December 2026), so `site.json` holds a copy of the profile, and the script adds what arXiv and Crossref have published since `SINCE` in `Code.gs`. To take a new paper into the copy, with a figure of its own, add it to `site.json`; the page matches titles and shows it once.
+- API (`api` in `site.json`): GET `?a=feed` gives `{ papers, talks }`: new papers, read again every six hours when somebody visits, and the talks he added. POST JSON as text/plain: `ask`, `state`, `decide`, `me`, `set`, `talk`, `renew`; answers carry `ok` or `state`, and `say` for a message to show.
