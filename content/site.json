@@ -1,11 +1,11 @@
 {
   "name": "Marcel Mordarski",
   "url": "https://mordar.ski/",
-  "api": "",
+  "api": "https://script.google.com/macros/s/AKfycbwOTz0kg4blUAu8njTXZhNN_Z6nVPP3R33n52I-QywCukLtt2t38vThK-fuMbvxghH5lQ/exec",
   "updated": "2026-12-26",
   "question": "How much of a quantum guarantee survives the real world?",
   "roles": "Quantum physicist at Imperial College London. Venture Fellow at Creator Fund.",
-  "portrait": null,
+  "portrait": "iris.jpg",
   "profiles": {
     "scholar": {
       "label": "Google Scholar",
@@ -14,13 +14,13 @@
     },
     "imperial": {
       "label": "Imperial College London",
-      "what": "Staff profile",
-      "url": null
+      "what": "Profile",
+      "url": "https://profiles.imperial.ac.uk/marcel.mordarski25"
     },
     "orcid": {
       "label": "ORCID",
       "what": "Research record",
-      "url": null
+      "url": "https://orcid.org/0009-0003-1762-2260"
     },
     "arxiv": {
       "label": "arXiv",
@@ -41,11 +41,6 @@
       "label": "LinkedIn",
       "what": "Career",
       "url": "https://www.linkedin.com/in/marcel-mordarski/"
-    },
-    "tedx": {
-      "label": "TEDx",
-      "what": "The science of resilience",
-      "url": "https://www.ted.com/talks/marcel_mordarski_the_science_of_resilience_doesn_t_mean_resilience_in_science"
     },
     "stgallen": {
       "label": "St. Gallen Symposium",
@@ -75,7 +70,6 @@
     "diplomacy": {
       "title": "03. Scientific Diplomacy",
       "cards": [
-        "tedx",
         "stgallen"
       ]
     }
@@ -111,6 +105,11 @@
       "title": "What It Costs Quantum Observers to Disagree",
       "venue": "arXiv, 2026",
       "url": "https://arxiv.org/abs/2612.39952"
+    },
+    {
+      "title": "Authenticating Quantum Key Distribution Through Random Position Checks",
+      "venue": "arXiv, 2026",
+      "url": "https://arxiv.org/abs/2611.26542"
     },
     {
       "title": "Learnt Attacks on Quantum Key Distribution",
@@ -172,6 +171,16 @@
       "year": "2022",
       "what": "Natural Sciences Society",
       "city": "Nottingham"
+    }
+  ],
+  "press": [
+    {
+      "label": "Against the night",
+      "file": "portrait-night.jpg"
+    },
+    {
+      "label": "On stage",
+      "file": "portrait-stage.jpg"
     }
   ]
 }
