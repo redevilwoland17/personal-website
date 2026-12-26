@@ -55,7 +55,7 @@ const form = where => `<form id="form" class="form" novalidate>
 <button class="go" id="send">Exchange contact</button>
 <p class="fine" id="say" role="status">Only name and email are needed. Your details go to Marcel and nobody else.</p>
 </form>
-<div class="done" id="done" hidden tabindex="-1"><h3 id="done-title">Sent</h3><p id="done-text"></p><button class="go" id="save" hidden>Save contact (.vcf)</button><a class="act" id="link" href="${esc(S.profiles.linkedin.url)}" rel="noopener" hidden>Connect on LinkedIn</a></div>
+<div class="done" id="done" hidden tabindex="-1"><h3 id="done-title">Sent</h3><p id="done-text"></p><button class="again" id="again" hidden>Start again</button><button class="go" id="save" hidden>Save contact (.vcf)</button><a class="act" id="link" href="${esc(S.profiles.linkedin.url)}" rel="noopener" hidden>Connect on LinkedIn</a></div>
 ${PREVIEW ? `<aside class="inbox" id="inbox" hidden><p>Preview only: this is what reaches you by email.</p><b id="inbox-who"></b><p id="inbox-what"></p><div><button id="yes">Approve and sync</button><button id="no">Decline</button></div></aside>` : ''}`;
 
 const P = S.pillars, data = { site: process.env.SITE || S.url, api: process.env.API || S.api, preview: PREVIEW, portrait: !!S.portrait, linkedin: S.profiles.linkedin.url };

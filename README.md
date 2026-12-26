@@ -6,3 +6,4 @@
 - Test the exchange: `node backend/test.mjs`
 - A new portrait: replace the four pictures described in `CLAUDE.md` under Portraits, keeping their names.
 - The script behind the exchange lives in Marcel's Google account (script.google.com, project "mordar.ski"). After changing `backend/Code.gs`, paste it there and choose Deploy, Manage deployments, Edit, New version; the address stays the same.
+- If the exchange ever seems stuck, run `check` in that project (function menu, then Run). It tries contacts, mail and the rest without changing anything and writes what it found to the log.
