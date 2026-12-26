@@ -6,7 +6,10 @@ export function exchange(D) {
   const tidy = s => (s || '').replace(/[-_+]+/g, ' ').replace(/[^\p{L}\p{N} ,.'’&/]/gu, '').trim().slice(0, 80), cap = s => s && s[0].toUpperCase() + s.slice(1);
   let met = cap(tidy(q.get('met'))), vip = hash.get('v') || q.get('vip') || ''; if (vip && !D.preview) history.replaceState(null, '', location.pathname + (met ? '?met=' + encodeURIComponent(q.get('met')) : ''));
   function about(t) { met = t; const c = $('#context'); c.textContent = t; c.hidden = !t; } about(met);
-  if (!D.api && !D.preview) { form.hidden = true; $('#done').hidden = false; $('#done-title').textContent = 'Not open yet'; $('#done-text').textContent = 'Until it is, LinkedIn is the quickest way.'; return out; }
+  if (!D.api && !D.preview) { // no script behind the site yet: point to LinkedIn instead
+    const a = document.createElement('a'); a.className = 'go'; a.href = D.linkedin; a.textContent = 'Connect on LinkedIn'; form.hidden = true; $('#done').hidden = false; $('#done-title').textContent = 'Say hello on LinkedIn'; $('#done-text').textContent = 'The form opens here soon.'; $('#done').append(a); document.documentElement.classList.add('asked');
+    const s = $('#sheet'); $('#open')?.addEventListener('click', () => s.showModal()); $('#close')?.addEventListener('click', () => s.close()); return out;
+  }
   const say = t => { $('#say').textContent = t; }, need = ['name', 'email'], values = () => Object.fromEntries(new FormData(form));
   const progress = () => { const v = values(); out.open = Math.max(out.open > .8 ? out.open : 0, (v.name ? .2 : 0) + (/\S+@\S+\.\S+/.test(v.email) ? .25 : 0) + (v.phone ? .06 : 0) + (v.org ? .06 : 0)); }; form.addEventListener('input', progress);
   const post = b => fetch(D.api, { method: 'POST', body: JSON.stringify(b) }).then(r => r.json()); // text/plain on purpose: no preflight

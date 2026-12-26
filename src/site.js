@@ -34,9 +34,9 @@ const papers = $('#papers'), works = $('.bridges'), spans = $$('[data-bridge]');
 function step(dt) {
   const st = W.state, k = Math.min(1, dt * 5); st.sway += ((ptr.x - .5) * 1.5 - st.sway) * k; st.look[0] += ((ptr.x * 2 - 1) - st.look[0]) * k; st.look[1] += ((1 - ptr.y * 2) - st.look[1]) * k;
   if (card) { st.hour = 0; st.horizon = .69; if (D.portrait) st.pupil = .125; st.angle += (49.6 + 1.3 * ex.open - st.angle) * k; return; }
-  where(); const T = ease(at.t), wide = innerWidth > 1000, end = at.k === LAST; st.hour = Math.min(LAST, at.k + T); st.cam = mix(CAMS[at.k] + (at.k ? (at.p - .5) * 10 : 0), (CAMS[at.k + 1] ?? CAMS[at.k]) - (at.k < LAST - 1 ? 5 : 0), end ? 0 : T);
+  const from = at.k; where(); const T = ease(at.t), wide = innerWidth > 1000, end = at.k === LAST; st.hour = Math.min(LAST, at.k + T); st.cam = mix(CAMS[at.k] + (at.k ? (at.p - .5) * 10 : 0), (CAMS[at.k + 1] ?? CAMS[at.k]) - (at.k < LAST - 1 ? 5 : 0), end ? 0 : T);
   if (at.k === 0) { st.ring = 1 - ease((at.t - .34) / .36); st.angle = 50.9 + 13 * at.t * at.t; st.shift = 0; }
-  else if (at.k >= LAST - 1) { const hidden = st.ring < .02, want = 48.45 + 2.45 * ex.open; st.ring = end ? 1 : ease((at.t - .5) / .45); st.angle += (want - st.angle) * Math.min(1, dt * 2.2); if (hidden) st.angle = want; st.shift = wide ? .19 * (end ? 1 : ease((at.t - .4) / .5)) : 0; }
+  else if (at.k >= LAST - 1) { const hidden = st.ring < .02 || from < LAST - 1, want = 48.45 + 2.45 * ex.open; st.ring = end ? 1 : ease((at.t - .5) / .45); st.angle += (want - st.angle) * Math.min(1, dt * 2.2); if (hidden) st.angle = want; st.shift = wide ? .19 * (end ? 1 : ease((at.t - .4) / .5)) : 0; }
   else { st.ring = 0; st.shift = 0; }
   st.zoom = innerWidth < innerHeight && st.hour > LAST - .5 ? .62 : 1;
   // At the opening the pointer is an eavesdropper: the pairs it touches, and their twins across the pupil, lose their agreement.

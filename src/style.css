@@ -43,7 +43,7 @@ main { position: relative; z-index: 1; } .press body::before, .lost body::before
 .foot a.act { display: inline-block; margin-top: 16px; text-decoration: none; }
 .roles { font-size: clamp(1.04rem, 1.7vw, 1.55rem); line-height: 1.35; } .roles span { display: block; }
 .down { position: absolute; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 22px); width: 60px; height: 44px; margin-left: -30px; display: grid; place-items: center; } .down svg { width: 34px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-.call p { font: 400 clamp(1.6rem, 2.9vw, 2.7rem)/1.1 Gloock, serif; margin-bottom: 18px; text-wrap: balance; } a.go { display: inline-block; text-decoration: none; text-shadow: none; }
+.call p { font: 400 clamp(1.6rem, 2.9vw, 2.7rem)/1.1 Gloock, serif; margin-bottom: 18px; text-wrap: balance; } a.go { display: inline-block; text-align: center; text-decoration: none; text-shadow: none; }
 
 .cards { display: flex; flex-wrap: wrap; gap: 14px 22px; }
 .cards a { display: block; min-width: 118px; padding-top: 9px; border-top: 1px solid rgb(var(--ink) / .5); text-decoration: none; font-weight: 500; line-height: 1.25; }
