@@ -120,15 +120,79 @@ function shores(S) {
     for (let i = 0; i < COL; i++) { const want = S.bridges[i] || 0; on[i] += (want - on[i]) * min(1, dt * 5); const rx = at(i), ry = .30 + i * .112, hot = S.hot === i ? 1 : 0; for (let j = 0; j < 40; j++) { const u = PI * (j + .5) / 40, shown = clamp(on[i] * 40 - j), c = cos(u), s = sin(u), h = PI / 80 * 1.05; pen.put(-rx * c, -.06 + ry * s, rx * s * h, ry * c * h, mix(.28, hot ? 1.7 : 1, shown), hot * shown, 0); } } };
 }
 
+// Sparsity for free: a dense network whose parts are tried one at a time (red). A part that earns nothing makes the search slower, so
+// selection lets it go, and the density settles near 0.09, as in the paper's teacher and student benchmark. The pointer puts parts back.
+function prune() {
+  const X = [-.93, -.31, .31, .93], L = [6, 8, 8, 6], y = (l, i) => (i - (L[l] - 1) / 2) * (l % 3 ? .235 : .27), E = [], r = dice(21); for (let l = 0; l < 3; l++) for (let i = 0; i < L[l]; i++) for (let j = 0; j < L[l + 1]; j++) E.push({ x0: X[l], y0: y(l, i), x1: X[l + 1], y1: y(l + 1, j), k: [l, i, j], need: 0, on: 1, a: 1, w: .35 + .75 * r(), red: 0, until: 0 });
+  for (const [a, b, c, d] of [[1, 2, 5, 3], [1, 5, 5, 1], [4, 5, 2, 3], [4, 1, 2, 1]]) for (const k of [[0, a, b], [1, b, c], [2, c, d]]) { const e = E.find(q => q.k.join() === k.join()); if (e) { e.need = 1; e.w = 1.3; } } // the teacher: the parts that matter
+  let was = -9, due = 0; const dense = () => { for (const e of E) { e.on = 1; e.red = e.until = 0; } };
+  const fig = (pen, t, dt, p) => { if (t - was > .5) dense(); was = t; for (due += dt * 46; due > 1; due--) { const e = E[floor(random() * E.length)], near = p.on && hypot((e.x0 + e.x1) / 2 - p.x, (e.y0 + e.y1) / 2 - p.y) < .34; if (e.until) continue; if (near) e.on = 1; else if (e.on) e.on = e.need; else if (random() < .16) { e.on = 1; e.until = t + .5; } }
+    for (const e of E) { if (e.until && t > e.until) { e.until = 0; e.on = random() < .12 ? 1 : 0; } e.a += (e.on - e.a) * min(1, dt * 7); e.red += ((e.until ? 1 : 0) - e.red) * min(1, dt * 12); const s = .035 / hypot(e.x1 - e.x0, e.y1 - e.y0), dx = e.x1 - e.x0, dy = e.y1 - e.y0; pen.line(e.x0 + dx * s, e.y0 + dy * s, e.x1 - dx * s, e.y1 - dy * s, 4, e.a < .02 ? 0 : e.a * (e.w + e.red * .5), e.red); }
+    L.forEach((n, l) => { for (let i = 0; i < n; i++) pen.dot(X[l], y(l, i), .022); }); };
+  fig.click = dense; return fig;
+}
+
+// Encryptability as a coordinate choice: a weight is a rotation, a rotation is a point on the sphere of unit quaternions, and there one
+// rotation after another is bilinear. Seventeen Hopf fibres of that sphere in stereographic projection, linked circles on one torus; one
+// weight is red. The pointer applies a rotation to all of them.
+function fibres() {
+  const H = .5, N = 44, M = 17, g = sqrt((1 - sin(H)) / (1 + sin(H))); let u = 0, v = 0, a = 0;
+  return (pen, t, dt, p) => { const e = 1 - exp(-dt * 4); u += ((p.on ? p.x * .2 : .04 * sin(t * .23)) - u) * e; v += ((p.on ? p.y * .2 : .04 * cos(t * .19)) - v) * e; a += dt * .11; const n = hypot(u, v) || 1e-9, c = cos(n), sx = sin(n) * u / n, sy = sin(n) * v / n;
+    for (let k = 0; k < M; k++) { let was = null; for (let i = 0; i <= N; i++) { const w = PI * i / N, f = PI / 2 + 2 * atan2(sin(w) * g, cos(w)), h = f + 2 * PI * k / M + 2 * a, x1 = cos(H) * cos(h), y1 = cos(H) * sin(h), x2 = sin(H) * cos(f), y2 = sin(H) * sin(f); // a fibre in equal steps
+        const X = c * x1 - sx * x2 - sy * y2, Y = c * y1 - sx * y2 + sy * x2, Z = c * x2 + sx * x1 - sy * y1, W = c * y2 + sx * y1 + sy * x1, m = .555 / max(1 - W, .06), P = view(turn([X * m, Z * m, Y * m], 0, -.9), 5); if (was) pen.line(was[0], was[1], P[0], P[1], 1, max(abs(P[0]), abs(P[1])) > 1.2 ? 0 : k ? clamp(.8 - P[2] * .6, .3, 1.35) : 1.5, k ? 0 : 1); was = P; } } };
+}
+
+// Universal approximation for noisy quantum neural networks: the Black-Scholes price of a European put (ink) and what a network of random
+// cosine blocks makes of it (red), one block more at a time. The error falls as one over the root of their number, down to what
+// depolarising noise leaves of it. Pointer: across for the number of blocks, down for the noise.
+function price() {
+  const cdf = z => { const k = 1 / (1 + .2316419 * abs(z)), d = .39894228 * exp(-z * z / 2) * k * (.31938153 + k * (-.356563782 + k * (1.781477937 + k * (-1.821255978 + k * 1.330274429)))); return z > 0 ? 1 - d : d; }, put = s => { const v = .34, d = (Math.log(s) + v * v / 2) / v; return cdf(v - d) - s * cdf(-d); }, N = 64, at = i => .4 + 1.45 * i / N, V = Array.from({ length: N + 1 }, (_, i) => put(at(i))), K = 36, A = []; let a0 = 0;
+  for (let k = 0; k <= K; k++) { let c = 0; for (let i = 0; i < N; i++) c += (V[i] + V[i + 1]) / 2 * cos(k * PI * (i + .5) / N); if (k) A.push(2 * c / N); else a0 = c / N; } const total = A.reduce((a, b) => a + abs(b), 0), sum = new Float32Array(N + 1); let n = 0, due = 0, keep = .93, rest = 0;
+  const more = () => { let u = random() * total, k = 0; while (k < K - 1 && (u -= abs(A[k])) > 0) k++; for (let i = 0; i <= N; i++) sum[i] += Math.sign(A[k]) * total * cos((k + 1) * PI * i / N); n++; }, again = () => { sum.fill(0); n = 0; rest = 0; }, x = i => -.93 + 1.88 * i / N, y = v => -.72 + v * 2.35, now = new Float32Array(N + 1).fill(a0);
+  const fig = (pen, t, dt, p) => { const goal = p.on ? Math.round(2 ** ((clamp(p.x, -1, 1) + 1) * 4.6)) : 600; keep += ((p.on ? mix(.97, .45, clamp(.5 - p.y / 2)) : .93) - keep) * min(1, dt * 5); if (p.on && n > goal * 1.6) again(); if (n < goal) { due += dt * (3 + n * .75); for (; due > 1 && n < goal; due--) more(); } else if (!p.on && (rest += dt) > 4) again();
+    pen.line(-.99, -.8, -.99, .86, 14, .5); pen.line(-.99, -.8, .99, -.8, 16, .5); for (let i = 0; i <= N; i++) now[i] += (a0 + (n ? keep * sum[i] / n : 0) - now[i]) * min(1, dt * 9);
+    for (let i = 2; i < N; i += 2) { const a = y(V[i]), b = clamp(y(now[i]), -.8, .95); pen.line(x(i), a, x(i), b, 1, abs(a - b) < .012 ? 0 : .4); } for (let i = 0; i < N; i++) { pen.line(x(i), y(V[i]), x(i + 1), y(V[i + 1]), 1, 1.1); pen.line(x(i), clamp(y(now[i]), -.8, .95), x(i + 1), clamp(y(now[i + 1]), -.8, .95), 1, 1, 1); } };
+  fig.click = again; return fig;
+}
+
+// Magnetic hair sensor: a carpet of magnetised hairs bends under a stream of air (beams held at one end), and the field sensors below
+// feel which way. The strongest reading is red. The pointer is the stream.
+function hairs() {
+  const at = (u, v, z) => [u * .68 + v * .2, v * .28 + z], H = []; for (let j = 5; j >= 0; j--) for (let i = 0; i < 15; i++) H.push({ u: -1 + i / 7 + (j % 2 ? .07 : 0) - .035, v: -1 + j * .4, x: 0, y: 0, vx: 0, vy: 0 }); const S = []; for (let j = 0; j < 3; j++) for (let i = 0; i < 5; i++) S.push({ u: -.8 + i * .4, v: -.7 + j * .7, x: 0, y: 0 }); let lx = 0, ly = 0, gx = 0, gy = 0;
+  return (pen, t, dt, p) => { gx += (clamp((p.x - lx) / max(dt, .004), -5, 5) - gx) * min(1, dt * 7); gy += (clamp((p.y - ly) / max(dt, .004), -5, 5) - gy) * min(1, dt * 7); lx = p.x; ly = p.y; const pv = clamp((p.y - .34) / .28, -1.2, 1.2), pu = (p.x - pv * .2) / .68;
+    for (const h of H) { let fx, fy; if (p.on) { const dx = h.u - pu, dy = h.v - pv, d = hypot(dx, dy) + .05, f = exp(-d * d / .32); fx = f * (dx / d * 1.1 + gx * .3); fy = f * (dy / d * 1.1 + gy * .3); } else { const w = sin(h.u * 1.7 - h.v * .8 - t * 1.25), g = max(0, w) ** 2, b = .35 * sin(t * .31); fx = g * cos(b); fy = g * sin(b); } h.vx += ((fx - h.x) * 90 - h.vx * 9) * dt; h.vy += ((fy - h.y) * 90 - h.vy * 9) * dt; h.x = clamp(h.x + h.vx * dt, -1.1, 1.1); h.y = clamp(h.y + h.vy * dt, -1.1, 1.1);
+      let was = null; for (let k = 0; k <= 4; k++) { const z = k / 4, b = z * z * (3 - z) / 2, m = hypot(h.x, h.y), P = at(h.u + h.x * b * .2, h.v + h.y * b * .34, .24 + .3 * z * (1 - .22 * m * m * z)); if (was) pen.line(was[0], was[1], P[0], P[1], 1, 1.15 - .16 * k); was = P; } }
+    const plate = (z, w) => { const c = [[-1.1, -1.2], [1.1, -1.2], [1.1, 1.2], [-1.1, 1.2]].map(([u, v]) => at(u, v, z)); c.forEach((a, i) => { const b = c[(i + 1) % 4]; pen.line(a[0], a[1], b[0], b[1], i % 2 ? 6 : 14, w); }); }; plate(.24, .6); plate(-.5, .6); let best = 0;
+    for (const s of S) { let x = 0, y = 0, W = 0; for (const h of H) { const w = 1 / (.05 + (h.u - s.u) ** 2 + (h.v - s.v) ** 2) ** 1.5; x += w * h.x; y += w * h.y; W += w; } s.x += (x / W - s.x) * min(1, dt * 10); s.y += (y / W - s.y) * min(1, dt * 10); s.m = hypot(s.x, s.y); if (s.m > S[best].m) best = S.indexOf(s); }
+    S.forEach((s, i) => { const a = at(s.u, s.v, -.5), b = at(s.u + s.x * .32, s.v + s.y * .6, -.5), r = i === best && s.m > .06 ? 1 : 0; pen.dot(a[0], a[1], .016, r); pen.line(a[0], a[1], b[0], b[1], 3, s.m < .03 ? 0 : 1.2, r); }); };
+}
+
+// The theatre of spin glass: Edwards and Anderson's lattice. Spins point up or lie down, bonds want neighbours equal (solid) or opposite (dashed),
+// and some bonds can never be pleased (red), whatever the spins do. They follow the Metropolis rule at low temperature; the pointer heats.
+function glass() {
+  const L = 12, d = 1.86 / (L - 1), at = i => -.93 + i * d, r = dice(9), s = Array.from({ length: L * L }, () => ({ v: r() < .5 ? 1 : -1, a: 0 })), B = []; for (let j = 0; j < L; j++) for (let i = 0; i < L; i++) { if (i < L - 1) B.push([j * L + i, j * L + i + 1, r() < .5 ? 1 : -1, 0]); if (j < L - 1) B.push([j * L + i, (j + 1) * L + i, r() < .5 ? 1 : -1, 0]); } const near = s.map((_, k) => B.filter(b => b[0] === k || b[1] === k)); let due = 0; for (const q of s) q.a = q.v > 0 ? PI / 2 : 0;
+  return (pen, t, dt, p) => { for (due += dt * s.length * 2.2; due > 1; due--) { const k = floor(random() * s.length), h = near[k].reduce((n, b) => n + b[2] * s[b[0] === k ? b[1] : b[0]].v, 0), hot = p.on && hypot(at(k % L) - p.x, at(floor(k / L)) - p.y) < .34, E = 2 * s[k].v * h; if (E < 0 || random() < exp(-E / (hot ? 5 : .42)) * (E ? 1 : .12)) s[k].v = -s[k].v; }
+    for (const b of B) { const x0 = at(b[0] % L), y0 = at(floor(b[0] / L)), x1 = at(b[1] % L), y1 = at(floor(b[1] / L)), bad = b[2] * s[b[0]].v * s[b[1]].v < 0 ? 1 : 0; b[3] += (bad - b[3]) * min(1, dt * 8); const w = mix(.4, 1.1, b[3]), P = f => [mix(x0, x1, f), mix(y0, y1, f)], go = (f, g) => { const [a, c] = P(f), [e, h] = P(g); pen.line(a, c, e, h, 1, w, b[3]); }; if (b[2] > 0) go(.35, .65); else { go(.35, .46); go(.54, .65); } }
+    s.forEach((q, k) => { q.a += ((q.v > 0 ? PI / 2 : 0) - q.a) * min(1, dt * 11); pen.put(at(k % L), at(floor(k / L)), cos(q.a) * .036, sin(q.a) * .036, 1.35, 0, 0); }); };
+}
+
+// Talks: a lecture theatre from above. Everybody turns towards the speaker (red), but news travels at a finite speed: each row faces the place
+// where the speaker stood a moment ago, the back rows the longest. The pointer is the speaker.
+function hall() {
+  const Q = [], LAG = 90, past = Array.from({ length: LAG }, () => [0, -.62]); for (let k = 0; k < 9; k++) { const r = .44 + k * .118, n = Math.round(2.5 * r / .103); for (let i = 0; i < n; i++) { const a = PI / 2 + ((i + .5) / n - .5) * 2.5; Q.push([r * cos(a) * .8, -.62 + r * sin(a) * .98, k]); } } let x = 0, y = -.62, head = 0, due = 0;
+  return (pen, t, dt, p) => { const k = 1 - exp(-dt * 5); x += ((p.on ? clamp(p.x, -.95, .95) : .34 * sin(t * .55)) - x) * k; y += ((p.on ? clamp(p.y, -.95, .9) : -.66 + .05 * sin(t * 1.1)) - y) * k; for (due += dt * 60; due > 1; due--) { head = (head + 1) % LAG; past[head] = [x, y]; }
+    for (const [a, b] of Q) { let s = past[head]; for (let i = 0; i < LAG - 1; i += 2) { s = past[(head - i + LAG) % LAG]; if (hypot(a - s[0], b - s[1]) <= i / 60 * 1.5) break; } const dx = s[0] - a, dy = s[1] - b, d = hypot(dx, dy) || 1, f = clamp((d - .05) / .1); pen.put(a, b, -dy / d * .037 * f, dx / d * .037 * f, 1.35, 0, 0); } pen.dot(x, y, .036, 1); };
+}
+
 // For a paper that has no figure of its own yet: a page of pulses.
 function pulses() {
   const Q = []; for (let i = -7; i <= 7; i++) for (let j = -7; j <= 7; j++) Q.push({ x: i * .125, y: j * .125, a: 0, to: TURN[floor(random() * 4)], red: 0, wait: 0 });
   return (pen, t, dt, p) => { for (const q of Q) { q.wait -= dt; if (p.on && q.wait < 0 && hypot(q.x - p.x, q.y - p.y) < .2) { q.wait = 1 + random(); if (random() < .5) { q.to += PI / 4 * (random() < .5 ? -1 : 1); q.red = random() < .5 ? 1 : 0; } } if (q.wait < 0 && random() < dt * .12 + (q.red > .5 ? 1 : 0)) { q.red = 0; q.to = TURN[floor(random() * 4)]; } q.a += (q.to - q.a) * min(1, dt * 12); pen.put(q.x, q.y, cos(q.a) * .05, sin(q.a) * .05, 1.15, q.red, 0); } };
 }
-export const FIGURES = { labs, rounds, attack, crowd, icosian, fund, shores, pulses };
+export const FIGURES = { labs, rounds, attack, crowd, icosian, prune, fibres, price, hairs, glass, hall, fund, shores, pulses };
 
 // ---- one sheet of paper: a portrait that turns into the figures, and one figure into the next -----------------------------------
-export function drawing(canvas, { night = false, figures = [], state = {} } = {}) {
+export function drawing(canvas, { night = false, still = false, state = {} } = {}) {
   const face = portrait(night), pen = pencil(canvas, face.n + POOL); if (!pen) return null; const made = {}, live = sheet(), from = new Float32Array(POOL * F), now = new Float32Array(POOL * F), pick = new Int32Array(POOL), chosen = new Uint8Array(face.n);
   { // the strokes of the portrait that go on to draw the figures, spread evenly over it
     const heavy = [...Array(face.n).keys()].filter(i => face.wt[i] > .12), r = dice(5); for (let i = heavy.length - 1; i > 0; i--) { const j = floor(r() * (i + 1)); [heavy[i], heavy[j]] = [heavy[j], heavy[i]]; } heavy.slice(0, POOL).forEach((v, i) => { pick[i] = v; chosen[v] = 1; }); }
@@ -139,12 +203,12 @@ export function drawing(canvas, { night = false, figures = [], state = {} } = {}
   const me = { face, pen, grow: 0, resize: () => { pen.size(); map = null; T = 1; }, lighter: () => { if (pen.dpr > 1) { pen.most = max(1, pen.dpr * .75); pen.size(); } }, click: () => made[shown]?.click?.(),
     // P: the portrait's place { x, y, p }; G: the figure's { x, y, s }, both in CSS pixels; t: 0 is the portrait, 1 the figure called name; q: the pointer in the figure's units
     frame(dt, { P, G, t = 0, name = null, q }) {
-      dt = max(0, dt); clock += dt; me.grow = min(1, me.grow + dt / 1.1); const b = pen.buf; let o = 0; if (t < 1) face.step(dt); if (!FIGURES[name] || !figures.includes(name)) t = 0;
+      dt = max(0, dt); clock += dt; me.grow = min(1, me.grow + dt / 1.1); const b = pen.buf; let o = 0; if (t < 1) face.step(dt); if (still || !FIGURES[name]) t = 0;
       if (t > 0) { const f = made[name] ||= FIGURES[name](state); if (name !== shown) { if (shown) { from.set(now); T = 0; } shown = name; map = null; } live.n = 0; f(live, clock, dt, q); T = min(1, T + dt / .75);
         if (!map) { const B = live.b, a = T < 1 ? rank(POOL, i => from[i * F], i => from[i * F + 1]) : rank(POOL, i => P.x + face.cell[2 * pick[i]] * P.p, i => P.y + face.cell[2 * pick[i] + 1] * P.p), c = rank(live.n, i => B[i * F], i => -B[i * F + 1]); map = new Int32Array(POOL); a.forEach((v, i) => { const u = floor(i * live.n / POOL), first = i === 0 || floor((i - 1) * live.n / POOL) !== u; map[v] = first ? c[u] : ~c[u]; }); } }
       else { shown = null; T = 1; }
       if (t < 1) for (let i = 0; i < face.n; i++) { if (t > 0 && chosen[i]) continue; const v = face.cell[2 * i + 1] / ROWS, u = face.cell[2 * i] / COLS, g = ease(me.grow * 2.2 - (u * .5 + v * .7)) * (1 - ease(t * 2 - (1 - v) * .6 - u * .3)); if (g <= 0) continue; face.put(b, o, i, P.x, P.y, P.p, g); o += F; }
-      if (t > 0) for (let j = 0; j < POOL; j++) { const m = map[j], B = live.b, s = (m < 0 ? ~m : m) * F, f = j * F; x = G.x + B[s] * G.s; y = G.y - B[s + 1] * G.s; hx = B[s + 2] * G.s; hy = -B[s + 3] * G.s; w = B[s + 4] < 0 ? -B[s + 4] * G.s : B[s + 4]; red = B[s + 5]; round = B[s + 6]; if (round) { hx = w; hy = 0; } if (m < 0 || s >= live.n * F) w = 0;
+      if (t > 0) for (let j = 0; j < POOL; j++) { const m = map[j], B = live.b, s = (m < 0 ? ~m : m) * F, f = j * F; x = G.x + B[s] * G.s; y = G.y - B[s + 1] * G.s; hx = B[s + 2] * G.s; hy = -B[s + 3] * G.s; w = B[s + 4] < 0 ? -B[s + 4] * G.s : B[s + 4] * (G.k || 1); red = B[s + 5]; round = B[s + 6]; if (round) { hx = w; hy = 0; } if (m < 0 || s >= live.n * F) w = 0;
         if (T < 1) blend(from, f, ease(T * 1.4 - .4 * (j % 97) / 97)); now[f] = x; now[f + 1] = y; now[f + 2] = hx; now[f + 3] = hy; now[f + 4] = w; now[f + 5] = red;
         if (t < 1) { face.put(b, o, pick[j], P.x, P.y, P.p, ease(me.grow * 2)); blend(b, o, ease(t * 1.5 - .5 * (j % 89) / 89)); }
         b[o] = x; b[o + 1] = y; b[o + 2] = hx; b[o + 3] = hy; b[o + 4] = w; b[o + 5] = red; b[o + 6] = round; o += F; }
