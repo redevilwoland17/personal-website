@@ -104,11 +104,11 @@ function icosian() {
 }
 // A fund of forty. Outcomes follow more than 21,000 US financings, 2004 to 2013 (Correlation Ventures): 65% return less than was
 // put in, 25% one to five times, 6% five to ten, 2.5% ten to twenty, 1.1% twenty to fifty, 0.4% more. The scale is linear; the thin line is money back.
-function fund() {
+function fund(S) {
   const outcome = () => { const u = random(), v = random(); return u < .648 ? v ** 1.4 : u < .901 ? exp(v * Math.log(5)) : u < .96 ? 5 + 5 * v : u < .985 ? 10 * 2 ** v : u < .996 ? 20 * 2.5 ** v : 50 * (1 - v * .96) ** -.5; }, N = 40, Q = Array.from({ length: N }, () => ({ h: 0, v: 0, goal: 0, wait: 0 })); let best = 0, held = 0;
   const deal = () => { held = 0; let m; do m = Q.map(outcome); while (max(...m) > 62); best = m.indexOf(max(...m)); m.forEach((x, i) => { Q[i].goal = x; Q[i].wait = i * .012; }); }; deal();
   const fig = (pen, t, dt, p) => { if ((held += dt) > 6.5) deal(); const y0 = -.82, unit = .046, x = i => -.96 + 1.92 * i / (N - 1); pen.line(-1, y0, 1, y0, 24, .75); pen.line(-1, y0 + unit, 1, y0 + unit, 24, .3);
-    Q.forEach((q, i) => { if ((q.wait -= dt) < 0) { q.v += ((q.goal - q.h) * 60 - q.v * 11) * dt; q.h += q.v * dt; } const near = p.on && abs(p.x - x(i)) < .025, r = i === best ? 1 : 0, top = y0 + max(.004, q.h * unit); pen.line(x(i), y0, x(i), top, 10, near ? 1.8 : r ? 1.4 : .8, r); pen.dot(x(i), top, near ? .018 : .0125, r); }); };
+    Q.forEach((q, i) => { if ((q.wait -= dt) < 0) { q.v += ((q.goal - q.h) * 60 - q.v * 11) * dt; q.h += q.v * dt; } const near = p.on && abs(p.x - x(i)) < .025, r = i === best ? 1 : 0, roof = S.roof || 1.1, high = y0 + max(.004, q.h * unit), top = min(high, roof); pen.line(x(i), y0, x(i), top, 10, near ? 1.8 : r ? 1.4 : .8, r); pen.dot(x(i), top, high > roof ? 0 : near ? .018 : .0125, r); }); }; // the rare one that goes off the chart is cut at the top of the sheet and shows no head
   fig.click = deal; return fig;
 }
 
