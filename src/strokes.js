@@ -147,7 +147,7 @@ function prune() {
   fig.click = dense; return fig;
 }
 
-// Encryptability as a coordinate choice: a weight is a rotation, a rotation is a point on the sphere of unit quaternions, and there one
+// Homomorphic federated learning in the unit-quaternion representation: a weight is a rotation, a rotation is a point on the sphere of unit quaternions, and there one
 // rotation after another is bilinear. Seventeen Hopf fibres of that sphere in stereographic projection, linked circles on one torus; one
 // weight is red. The pointer applies a rotation to all of them.
 function fibres() {

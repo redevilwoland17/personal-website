@@ -10,7 +10,7 @@ const ex = exchange(D); // the form; ex.open runs from 0 (nothing typed) to 1 (a
 // the publications are a copy of his Google Scholar profile; what arXiv and the journals have published since then arrives through the script behind the site
 const list = $('#papers'), root0 = D.preview ? '' : '/';
 const headlines = more => { const e = $('#news'); if (!e || !D.talks) return; const own = u => D.talks.find(t => t.url === u), h = news([...more.filter(t => !t.gone).map(t => ({ picture: own(t.url)?.picture, ...t })), ...D.talks.filter(t => !more.some(m => m.url === t.url))], root0), t = document.createElement('template'); t.innerHTML = h; if (t.innerHTML !== e.innerHTML) e.innerHTML = h; }; // what he adds or changes with his form wins over the built-in list
-headlines([]); (async () => { if (!D.api || !list) return; try { const f = await (await fetch(D.api + '?a=feed')).json(); papers(list, f.papers); if ((f.talks || []).length) headlines(f.talks); } catch { /* the built-in lists stay */ } })();
+headlines([]); (async () => { if (!D.api || !list) return; try { const f = await (await fetch(D.api + '?a=feed')).json(); papers(list, f.papers, f.names); if ((f.talks || []).length) headlines(f.talks); } catch { /* the built-in lists stay */ } })();
 try { if (localStorage.getItem('me.k') && $('#talks .cards')) $('#talks .cards').insertAdjacentHTML('beforeend', '<li><a href="/me/add/">Add a link<small>Only you see this</small></a></li>'); } catch { /* private mode */ } // on his own devices
 if ('serviceWorker' in navigator && !D.preview) addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
 
