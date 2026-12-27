@@ -1,4 +1,4 @@
-// add.js: Marcel's form for section 04. Paste a link, look at what was found, put it on the site. Also the place where links arrive that he shares from other apps on his phone.
+// add.js: Marcel's form for talks and press. Paste a link, look at what was found, put it on the site. Also the place where links arrive that he shares from other apps on his phone.
 import { day, esc } from './news.js';
 const $ = s => document.querySelector(s), D = JSON.parse($('#data').textContent), f = $('#add'), more = $('#more'), h = new URLSearchParams(location.hash.slice(1)), q = new URLSearchParams(location.search), say = (t, ...e) => $('#say').replaceChildren(t, ...e);
 let k = ''; try { if (h.get('k')) localStorage.setItem('me.k', h.get('k')); k = localStorage.getItem('me.k') || ''; } catch { k = h.get('k') || ''; } if (h.get('k') || q.size) history.replaceState(null, '', location.pathname);

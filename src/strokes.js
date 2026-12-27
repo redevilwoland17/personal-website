@@ -4,12 +4,12 @@
 // Whoever listens in (the pointer) guesses a basis for every pulse it touches: half the guesses are wrong and turn the
 // pulse by 45 degrees, half of those give the wrong bit later, so one touched pulse in four turns red.
 //
-// The figures, one for each paper: a laboratory seen inside a laboratory; key rounds and position checks in space and
-// time; the copying network of Buzek, Braunstein, Hillery and Bruss; Kuramoto phases with their anomalies; and a
-// Hamiltonian cycle on the graph of the dodecahedron. Then a fund of forty companies with outcomes drawn from real
-// financings, and two shores that fall into step once enough bridges join them. Red marks the one that stands out.
+// The figures, one for each paper: four observers who borrow certainty from one another; a control that takes two operations in both
+// orders at once; key rounds and position checks in space and time; the copying network of Buzek, Braunstein, Hillery and Bruss; Kuramoto
+// phases with their anomalies; and so on. Then a fund of forty companies with outcomes drawn from real financings, and two shores that
+// fall into step once enough bridges join them. Red marks the one that stands out.
 import { COLS, ROWS, DATA } from './portrait.js';
-const { PI, sin, cos, abs, min, max, hypot, atan2, sqrt, floor, exp, random } = Math, F = 7, POOL = 760;
+const { PI, sin, cos, abs, min, max, hypot, atan2, sqrt, floor, round, sign, exp, random } = Math, F = 7, POOL = 760;
 const clamp = (x, a = 0, b = 1) => min(b, max(a, x)), ease = t => (t = clamp(t), t * t * (3 - 2 * t)), mix = (a, b, t) => a + (b - a) * t;
 const dice = a => () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 
@@ -60,12 +60,21 @@ function sheet() { // a pen for one figure
 }
 const turn = (p, a, b) => { const [x, y, z] = p, X = x * cos(a) + z * sin(a), Z = -x * sin(a) + z * cos(a); return [X, y * cos(b) - Z * sin(b), y * sin(b) + Z * cos(b)]; }, view = (p, d = 4.6) => { const k = d / (d + p[2]); return [p[0] * k, p[1] * k, p[2]]; };
 
-// What it costs quantum observers to disagree: an observer who describes another observer, laboratory and all.
-function labs() {
-  const C = []; for (const x of [-1, 1]) for (const y of [-1, 1]) for (const z of [-1, 1]) C.push([x, y, z]); const E = []; C.forEach((a, i) => C.forEach((b, j) => { if (j > i && a.filter((v, k) => v !== b[k]).length === 1) E.push([i, j]); }));
-  const size = [.6, .365, .215, .115], n = [22, 15, 10, 6]; let a = 0, b = 0;
-  return (pen, t, dt, p) => { const k = 1 - exp(-dt * 4); a += ((p.on ? p.x * .75 : .42 + .16 * sin(t * .35)) - a) * k; b += ((p.on ? -p.y * .55 : -.3 + .08 * sin(t * .27)) - b) * k;
-    size.forEach((s, i) => { const f = 1 - i * .16, V = C.map(c => view(turn(c.map(v => v * s), a * f, b * f), 3.4)); for (const [q, r] of E) pen.line(V[q][0], V[q][1], V[r][0], V[r][1], n[i], V[q][2] + V[r][2] > .3 * s ? .45 : .8); }); pen.dot(0, 0, .026 + .004 * sin(t * 2.4), 1); };
+// What it costs quantum observers to disagree: the four agents of Frauchiger and Renner, each drawn as the two directions it measures along.
+// Two friends in closed laboratories read along the straight ones; two observers outside measure a whole laboratory each, along the diagonals.
+// The first friend is certain how the last measurement will end (strokes at 45 degrees) and hands that certainty on, outwards. The first
+// hand-over crosses the second friend's own reading and loses half of it (red); the later ones lose nothing. The pointer turns that reading:
+// at an angle c from the prediction the loss is sin(2c)^2 / 2.
+function friends() {
+  const H = .27, X = .35, O = X + 2 * H, R = .16, m = (X + R + O) / 2, L1 = 2 * X, L2 = L1 + R * PI / 2, L3 = L2 + m * PI, L4 = L3 + R, L5 = L4 + O * PI, N = 98, K = 6, W = .046;
+  const way = s => { if (s < L1) return [-X + s, 0, 1, 0]; let a, x = 0, y = 0, r = O; if (s < L2) { a = (s - L1) / R - PI / 2; x = X; y = r = R; } else if (s < L3) { a = (s - L2) / m; x = X + R - m; y = R; r = m; } else if (s < L4) return [-O, R - s + L3, 0, -1]; else a = PI + (s - L4) / O; return [x + r * cos(a), y + r * sin(a), -sin(a), cos(a)]; };
+  const near = (a, b, q) => a + ((((b - a) / q + .5) % 1 + 1) % 1 - .5) * q, S = Array.from({ length: N * K }, (_, i) => ({ s: (floor(i / K) + .5) / N * L5, j: i % K })), cross = (pen, x, y, a) => { for (const b of [a, a + PI / 2]) pen.line(x - .1 * cos(b), y - .1 * sin(b), x + .1 * cos(b), y + .1 * sin(b), 2, 2); }; let f = 0;
+  const read = q => { const c = cos(f - PI / 4) ** 2; q.lost = (q.j + random()) / K < 2 * c * (1 - c); q.o = near(PI / 4, f + (random() < (q.lost ? .5 : c * c / (c * c + (1 - c) * (1 - c))) ? 0 : PI / 2), PI); q.e = near(q.o, q.lost ? -PI / 4 : PI / 4, PI) }; S.forEach(read);
+  return (pen, t, dt, p) => { f = mix(f, near(f, p.on ? atan2(p.y, p.x - X) : 0, PI / 2), 1 - exp(-dt * 5));
+    for (const x of [-X, X]) for (const k of [-1, 1]) { pen.line(x - H, k * H, x + H, k * H, 7, .8); pen.line(x + k * H, -H, x + k * H, H, 7, .8); } for (const x of [-1, 1]) for (const y of [-1, 1]) pen.line(x * O, 0, x * (X + H), y * H, 5, .5);
+    for (const q of S) { const was = q.s; q.s += dt * .3; if (was < L1 - .2 && q.s >= L1 - .2) read(q); if (q.s > L5) q.s -= L5; const s = q.s, off = q.lost && s > L1, a = s < L1 ? mix(PI / 4, q.o, ease((s - L1 + .2) / .15)) : mix(q.o, q.e, ease((s - L1 - .02) / .14)), d = ((off ? 5 - q.j : q.j) - 2.5 - 1.5 * ease((s - L1) / .4)) * W; let w = way(s), x = w[0] - w[3] * d, y = w[1] + w[2] * d, z = min(1, s / .1, (L5 - s) / .12), red = 0;
+      if (off) { const u = s - L2; if (u > 0) { x = X + R - d; y = R + u + 1.2 * u * u; z = clamp(1.25 - u / .32); } y = -y; red = ease((s - L1) / .16); } pen.put(x, y, cos(a) * .022 * z, sin(a) * .022 * z, 1.05 * z, red, 0); }
+    cross(pen, -X, 0, 0); cross(pen, X, 0, f); cross(pen, -O, 0, PI / 4); cross(pen, O, 0, PI / 4); };
 }
 
 // Authenticating key distribution through random position checks: rounds in space (across) and time (upwards), light at 45 degrees.
@@ -91,17 +100,23 @@ function crowd() {
   return (pen, t, dt, p) => { let c = 0, s = 0; for (const q of Q) { c += cos(q.f); s += sin(q.f); } const R = hypot(c, s) / Q.length, m = atan2(s, c); for (const q of Q) { const near = p.on ? clamp(1.2 - hypot(q.x - p.x, q.y - p.y) / .3) : 0; q.f += (.9 + q.w + 2.6 * R * sin(m - q.f) * (q.odd ? .5 : 1) * (1 - near)) * dt + near * (random() - .5) * 26 * dt; const d = abs(atan2(sin(q.f - m), cos(q.f - m))); q.red += ((R > .6 && d > .8 ? 1 : 0) - q.red) * min(1, dt * 6); pen.put(q.x, q.y, cos(q.f / 2) * .046, sin(q.f / 2) * .046, 1.15 + q.red * .5, q.red, 0); } };
 }
 
-// Quantum switch on graph states: the graph of the dodecahedron and a cycle that visits every vertex once (Hamilton's Icosian game).
-function icosian() {
-  const g = (1 + sqrt(5)) / 2, V = []; for (const a of [-1, 1]) for (const b of [-1, 1]) { for (const c of [-1, 1]) V.push([a, b, c]); V.push([0, a / g, b * g], [a / g, b * g, 0], [a * g, 0, b / g]); }
-  const next = V.map(v => V.map((w, j) => [hypot(v[0] - w[0], v[1] - w[1], v[2] - w[2]), j]).filter(d => abs(d[0] - 2 / g) < .01).map(d => d[1])), tours = [];
-  (function walk(path) { const e = path[path.length - 1]; if (path.length === 20) { if (next[e].includes(0) && path[1] < e) tours.push([...path]); return; } for (const k of next[e]) if (!path.includes(k)) { path.push(k); walk(path); path.pop(); } })([0]);
-  let c = 7, a = .4, b = .3, va = 0, last = 0; const key = (i, j) => min(i, j) * 20 + max(i, j);
-  const fig = (pen, t, dt, p) => { const k = 1 - exp(-dt * 3.5); va += ((p.on ? (p.x - last) * 7 : 0) - va) * k; last = p.x; a += (.16 + va) * dt; b += ((p.on ? -p.y * .5 : .3) - b) * k; const T = tours[c % tours.length], on = new Set(T.map((v, i) => key(v, T[(i + 1) % 20]))), Q = V.map(v => view(turn(v.map(x => x * .5), a, b), 4)), run = (t * 1.6) % 20;
-    for (let i = 0; i < 20; i++) for (const j of next[i]) if (j > i) { const z = clamp(.75 - (Q[i][2] + Q[j][2]) * .3, .4, 1.1), h = on.has(key(i, j)); pen.line(Q[i][0], Q[i][1], Q[j][0], Q[j][1], 14, h ? 1.5 * z : .55 * z); }
-    for (const v of Q) pen.dot(v[0], v[1], .017 * clamp(1 - v[2] * .3, .6, 1.3)); for (let i = 0; i < 16; i++) { const u = (run + i * .05) % 20, j = floor(u), f = u - j, A = Q[T[j]], B = Q[T[(j + 1) % 20]]; pen.put(mix(A[0], B[0], f), mix(A[1], B[1], f), (B[0] - A[0]) * .027, (B[1] - A[1]) * .027, 1.9, 1, 0); } };
-  fig.click = () => { c += 1 + floor(random() * (tours.length - 1)); }; return fig;
+// Quantum switch on graph states: two operations in both orders at once. A flips every vertex of a graph, B acts on every edge of a cycle in it
+// (drawn bold in turn). The control enters as strokes at 45 degrees; their horizontal part meets A first, their vertical part B first, and
+// every edge puts a minus sign between the two orders. So the parts join again at 45 degrees if the cycle is even, and at -45 degrees (red) if
+// it is odd, when one edge is left without a partner (red). A click adds a vertex. The pointer on one of the two arms on the left finds out the
+// order: the other order is gone, and the control answers at random.
+function orders() {
+  const Y = .57, R = .29, N = 8, K = 3, bez = (a, b, c, d, n) => Array.from({ length: n }, (_, i) => { const t = i / n, u = 1 - t; return [0, 1].map(k => u * u * u * a[k] + 3 * u * u * t * b[k] + 3 * u * t * t * c[k] + t * t * t * d[k]); });
+  const P = [[-1, 0], ...bez([-.74, 0], [-.42, 0], [-.85, Y], [-.3, Y], 40), ...bez([.3, Y], [1.1, Y], [-1.1, -Y], [-.3, -Y], 80), ...bez([.3, -Y], [.85, -Y], [.42, 0], [.74, 0], 40), [.74, 0], [1, 0]], D = [0]; for (let i = 1; i < P.length; i++) D.push(D[i - 1] + hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1])); const L = D[D.length - 1], tie = L - 2 * (D[41] - .3), gap = tie / round(tie / .055), M = floor(L / gap), E = M * gap;
+  const way = s => { let a = 0, b = P.length - 1; while (b - a > 1) { const c = (a + b) >> 1; if (D[c] > s) b = c; else a = c; } const l = D[b] - D[a], f = (s - D[a]) / l; return [mix(P[a][0], P[b][0], f), mix(P[a][1], P[b][1], f), (P[b][0] - P[a][0]) / l, (P[b][1] - P[a][1]) / l]; };
+  const S = Array.from({ length: M * K }, (_, i) => ({ s: (floor(i / K) + .5) * gap, d: (i % K - 1) * .052, odd: 1, out: 1, r: random() })), V = Array.from({ length: N + 1 }, (_, i) => min(i, 5) / 5); let n = 5, wait = 0, up = 1, spin = PI / 2, know = 0;
+  const fig = (pen, t, dt, p) => { const k = 1 - exp(-dt * 4); if ((wait += dt) > 7) fig.click(); know += ((p.on && p.x < -.3 && abs(p.y) > .1 ? sign(p.y) : 0) - know) * k; spin += dt * .1; for (let i = 0; i <= N; i++) V[i] += (min(i, n) / n - V[i]) * k;
+    const at = (i, y) => { const a = spin + V[i] * 2 * PI; return [R * cos(a), y + R * sin(a)]; }; for (const o of [1, -1]) for (let i = 0; i < N; i++) { const a = at(i, o * Y), b = at(i + 1, o * Y); pen.line(a[0], a[1], b[0], b[1], 4, o > 0 ? .45 : 1.8, o < 0 && n % 2 && i === n - 1 ? 1 : 0); pen.dot(a[0], a[1], o > 0 ? .034 : .012); }
+    for (const q of S) { q.s += dt * .42; if (q.s > E) { q.s -= E; q.r = random(); } if (q.s < L * .7) q.odd = n % 2; if (q.s < L - .5) q.out = abs(know) > .5 ? q.r > .5 : q.odd; const s = q.s, w = way(s), split = ease((s - .16) / .3), join = ease((s - L + .5) / .3), z = min(1, s / .1, (E - s) / .1);
+      for (const o of [1, -1]) { const a = join > 0 ? mix(o > 0 ? 0 : PI / 2, q.out ? (o > 0 ? -PI / 4 : PI * .75) : PI / 4, join) : mix(PI / 4, o > 0 ? 0 : PI / 2, split), g = mix(1, clamp(1 + know * o), split) * z * (1 + .35 * (1 - split + join)); pen.put(w[0] - w[3] * q.d, (w[1] + w[2] * q.d) * o, cos(a) * .021 * g, sin(a) * .021 * g, 1.05 * g, q.out ? join : 0, 0); } } };
+  fig.click = () => { up = n === N ? -1 : n === 4 ? 1 : up; n += up; wait = 0; }; return fig;
 }
+
 // A fund of forty. Outcomes follow more than 21,000 US financings, 2004 to 2013 (Correlation Ventures): 65% return less than was
 // put in, 25% one to five times, 6% five to ten, 2.5% ten to twenty, 1.1% twenty to fifty, 0.4% more. The scale is linear; the thin line is money back.
 function fund(S) {
@@ -189,7 +204,7 @@ function pulses() {
   const Q = []; for (let i = -7; i <= 7; i++) for (let j = -7; j <= 7; j++) Q.push({ x: i * .125, y: j * .125, a: 0, to: TURN[floor(random() * 4)], red: 0, wait: 0 });
   return (pen, t, dt, p) => { for (const q of Q) { q.wait -= dt; if (p.on && q.wait < 0 && hypot(q.x - p.x, q.y - p.y) < .2) { q.wait = 1 + random(); if (random() < .5) { q.to += PI / 4 * (random() < .5 ? -1 : 1); q.red = random() < .5 ? 1 : 0; } } if (q.wait < 0 && random() < dt * .12 + (q.red > .5 ? 1 : 0)) { q.red = 0; q.to = TURN[floor(random() * 4)]; } q.a += (q.to - q.a) * min(1, dt * 12); pen.put(q.x, q.y, cos(q.a) * .05, sin(q.a) * .05, 1.15, q.red, 0); } };
 }
-export const FIGURES = { labs, rounds, attack, crowd, icosian, prune, fibres, price, hairs, glass, hall, fund, shores, pulses };
+export const FIGURES = { friends, rounds, attack, crowd, orders, prune, fibres, price, hairs, glass, hall, fund, shores, pulses };
 
 // ---- one sheet of paper: a portrait that turns into the figures, and one figure into the next -----------------------------------
 export function drawing(canvas, { night = false, still = false, state = {} } = {}) {
