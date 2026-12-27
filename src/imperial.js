@@ -5,7 +5,7 @@ import { COLS, ROWS } from './portrait.js';
 import { papers } from './news.js';
 const D = JSON.parse(document.querySelector('#data').textContent), canvas = document.querySelector('canvas'), words = () => document.querySelector('#words'), wide = matchMedia('(min-width: 901px)'), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 (async () => {
-  try { const now = new DOMParser().parseFromString(await (await fetch(D.site + 'imperial/')).text(), 'text/html').querySelector('#words'); if (now && now.innerHTML !== words().innerHTML) words().replaceWith(now); } catch { /* stays as it came */ }
+  try { const now = new DOMParser().parseFromString(await (await fetch(D.site + 'imperial/words.html')).text(), 'text/html').querySelector('#words'); if (now && now.innerHTML !== words().innerHTML) words().replaceWith(now); } catch { /* stays as it came */ }
   try { papers(document.querySelector('#papers'), (await (await fetch(D.api + '?a=feed')).json()).papers); } catch { /* likewise */ }
 })();
 let pen = null; try { pen = drawing(canvas, { still: true }); } catch (e) { console.error(e); }
