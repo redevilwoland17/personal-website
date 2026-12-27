@@ -4,7 +4,7 @@
   "api": "https://script.google.com/macros/s/AKfycbwOTz0kg4blUAu8njTXZhNN_Z6nVPP3R33n52I-QywCukLtt2t38vThK-fuMbvxghH5lQ/exec",
   "updated": "2026-12-27",
   "question": "How much of a quantum guarantee survives the real world?",
-  "roles": "Quantum physicist at Imperial College London. Venture Fellow at Creator Fund.",
+  "roles": "Quantum Physicist at Imperial College London. Venture Fellow at Creator Fund.",
   "portrait": "portrait-cut.webp",
   "profiles": {
     "scholar": {
@@ -32,9 +32,15 @@
       "what": "Code",
       "url": "https://github.com/redevilwoland17"
     },
-    "supervisor": {
-      "label": "William Knottenbelt",
-      "what": "Supervisor",
+    "academy": {
+      "label": "Feynman Quantum Academy",
+      "what": "Feynman Scholar, 2025",
+      "url": "https://riacs.usra.edu/quantum/academy/",
+      "other": true
+    },
+    "group": {
+      "label": "Research Group",
+      "what": "William Knottenbelt",
       "url": "https://www.doc.ic.ac.uk/~wjk/",
       "other": true
     },
@@ -53,10 +59,22 @@
       "what": "Leader of Tomorrow",
       "url": "https://symposium.org/community/young-community/55-sgs-lot/"
     },
+    "grid": {
+      "label": "Science Diplomacy Grid",
+      "what": "Scientific Passport",
+      "url": "https://www.sciencediplomacygrid.org/learning-pods/scientific-passport-ladders-across-walls",
+      "other": true
+    },
     "usra": {
       "label": "USRA UK",
       "what": "Universities Space Research Association",
       "url": "https://usra-uk-website.pages.dev/",
+      "other": true
+    },
+    "treaty": {
+      "label": "UK–Poland Treaty",
+      "what": "Project 11, science and tech",
+      "url": "https://www.gov.uk/government/news/security-and-defence-partnership-treaty-the-projects-the-uk-and-poland-will-deliver-together#closer-collaboration-on-science-and-tech",
       "other": true
     },
     "presskit": {
@@ -74,7 +92,8 @@
         "orcid",
         "arxiv",
         "github",
-        "supervisor"
+        "academy",
+        "group"
       ]
     },
     "venture": {
@@ -89,6 +108,8 @@
       "title": "Scientific Diplomacy",
       "cards": [
         "stgallen",
+        "grid",
+        "treaty",
         "usra"
       ]
     },
@@ -157,7 +178,7 @@
       "figure": "attack"
     },
     {
-      "title": "Encryptability As a Coordinate Choice: Depth-One Homomorphic Federated Learning of Quantum Neural Networks",
+      "title": "Homomorphic Federated Learning of Quantum Neural Networks in the Unit-Quaternion Representation",
       "venue": "arXiv, 2026",
       "url": "https://arxiv.org/abs/2609.30581",
       "figure": "fibres"
@@ -307,6 +328,13 @@
       "url": "https://www.instagram.com/reel/DOY0P46EQ4z/"
     },
     {
+      "date": "2025-04-20",
+      "where": "Radio RAM",
+      "kind": "Interview, in Polish",
+      "what": "Kwantowa Wielkanoc. Śniadanie z przyszłością",
+      "url": "https://radioram.pl/articles/view/57087/Kwantowa-Wielkanoc-Sniadanie-z-przyszloscia"
+    },
+    {
       "date": "2025-02-19",
       "where": "UKFin+ Wicked Lunch",
       "kind": "Panel",
@@ -347,6 +375,13 @@
       "kind": "Talk",
       "what": "Adapting the HHL algorithm to (non-unitary) quantum many-body theory",
       "url": "https://www.youtube.com/watch?v=yh3aC3zXWds"
+    },
+    {
+      "date": "2023-10-25",
+      "where": "Cambridge Materials",
+      "kind": "Film",
+      "what": "MPhil in Micro- and Nanotechnology Enterprise",
+      "url": "https://www.youtube.com/watch?v=JGGT3WEfswc"
     },
     {
       "date": "2023-10-17",
