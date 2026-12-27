@@ -1,6 +1,6 @@
 // sw.js: keeps the card, the QR page and the plain on the phone, so they open without signal.
 // Files carry the version of the build in their address, so a new page never runs with old code.
-const V = '__V__', SHELL = ['/', '/card/', '/me/', '/press/', ...['style.css', 'strokes.js', 'portrait.js', 'news.js', 'site.js', 'exchange.js', 'press.js', 'me.js', 'qr.js'].map(f => `/${f}?${V}`), '/fonts/jost.woff2', '/icon.svg?m', '/card/manifest.webmanifest'];
+const V = '__V__', SHELL = ['/', '/card/', '/me/', '/me/add/', '/press/', ...['style.css', 'strokes.js', 'portrait.js', 'news.js', 'site.js', 'exchange.js', 'press.js', 'me.js', 'add.js', 'qr.js'].map(f => `/${f}?${V}`), '/fonts/jost.woff2', '/icon.svg?m', '/card/manifest.webmanifest', '/me/manifest.webmanifest'];
 self.addEventListener('install', e => e.waitUntil(caches.open(V).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {

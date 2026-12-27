@@ -9,8 +9,8 @@
  *
  *   start()    run once by hand: emails Marcel his private link
  *   check()    run by hand when something seems wrong: tries every service, changes nothing, writes to the log
- *   doGet      ?a=feed: new papers from arXiv and Crossref, and the talks he added on his own page
- *   doPost     ask, state (visitors); decide, me, set, talk, renew (Marcel only, signed or keyed)
+ *   doGet      ?a=feed: new papers from arXiv and Crossref, and the talks he added with his form
+ *   doPost     ask, state (visitors); decide, me, set, read, talk, renew (Marcel only, signed or keyed); lost (a new letter to his own inbox)
  */
 
 const SITE = 'https://mordar.ski/';
@@ -33,8 +33,11 @@ function start() {
 function letter_() {
   const link = SITE + 'me/#k=' + get_('OWNER');
   MailApp.sendEmail({ to: me_(), name: 'mordar.ski', subject: 'Your private mordar.ski page',
-    body: `Open this on your phone and add it to the Home Screen:\n${link}\n\nIt shows the QR code for swapping contacts face to face, and it is where your phone number goes. Anyone with this link can act as you on the site, so keep it to yourself. The page has a button that makes a new one.` });
+    body: `Open this on your phone and add it to the Home Screen:\n${link}\n\nIt shows the QR code for swapping contacts face to face, and it is where your numbers and addresses go.\n\nTo put a talk, an article or a post on the site, open this on any device; it remembers you:\n${SITE}me/add/#k=${get_('OWNER')}\n\nAnyone with these links can act as you on the site, so keep them to yourself. The first page has a button that makes new ones.` });
 }
+
+/** Whoever asks, the letter goes to his own inbox and nowhere else, three times in six hours at most. */
+function lost_() { const cache = CacheService.getScriptCache(), n = +(cache.get('lost') || 0); if (n < 3 && get_('OWNER')) { cache.put('lost', String(n + 1), 21600); letter_(); } return { ok: true, say: 'It is on its way to your inbox. Open it on this device.' }; }
 
 const me_ = () => Session.getEffectiveUser().getEmail();
 
@@ -51,7 +54,7 @@ function doGet(e) {
 
 function doPost(e) {
   let b; try { b = JSON.parse(e.postData.contents); } catch (x) { return json_({ ok: false, say: 'That did not arrive in one piece. Try again.' }); }
-  const run = { ask: ask_, state: state_, decide: decide_, me: owner_(mine_), set: owner_(set_), talk: owner_(talk_), renew: owner_(renew_) }[b.a];
+  const run = { ask: ask_, state: state_, decide: decide_, lost: lost_, me: owner_(mine_), set: owner_(set_), read: owner_(read_), talk: owner_(talk_), renew: owner_(renew_) }[b.a];
   if (!run) return json_({ ok: false });
   try { return json_(run(b)); } catch (x) { console.error(x && x.stack || x); return json_({ ok: false, say: 'Something went wrong on this side. Try again in a minute.' }); }
 }
@@ -71,45 +74,48 @@ function ask_(b) {
   cache.put(hour, String(count), 3700);
   tidy_();
 
-  if (vip_(b.vip)) { const done = approve_(r); save_(bare_(r)); return { ok: true, id: r.id, key: r.key, state: 'approved', vcf: vcf_(r), note: done }; }
-  const old = load_(cache.get('m' + r.email)); if (old && same_(b.key, old.key)) return { ok: true, id: old.id, key: old.key, state: old.state === 'approved' ? 'approved' : 'pending', ...(old.state === 'approved' && { vcf: vcf_(old) }) }; // the same page sending twice, never somebody else with the same address
+  const give = vip_(b.vip); if (give) { const trouble = approve_(r, give); if (trouble) console.warn(trouble); save_(bare_(r)); return { ok: true, id: r.id, key: r.key, state: 'approved', vcf: vcf_(r), mailed: r.mailed }; }
+  const old = load_(cache.get('m' + r.email)); if (old && same_(b.key, old.key)) return { ok: true, id: old.id, key: old.key, state: old.state === 'approved' ? 'approved' : 'pending', ...(old.state === 'approved' && { vcf: vcf_(old), mailed: !!old.mailed }) }; // the same page sending twice, never somebody else with the same address
   save_(r); cache.put('m' + r.email, r.id, 900); notify_(r); warm_();
   return { ok: true, id: r.id, key: r.key, state: 'pending' };
 }
 
 function state_(b) {
   const r = load_(b.id); if (!r || !same_(b.key, r.key)) return { state: 'gone' };
-  return r.state === 'approved' ? { state: 'approved', vcf: vcf_(r) } : { state: 'pending' }; // a decline is never announced
+  return r.state === 'approved' ? { state: 'approved', vcf: vcf_(r), mailed: !!r.mailed } : { state: 'pending' }; // a decline is never announced
 }
 
 // ---- Marcel is told, and decides ----------------------------------------------------------------------------------------
+const told_ = r => [r.email, r.phone, r.org, r.linkedin, r.social, r.met && 'Context: ' + r.met, r.note].filter(Boolean);
 function notify_(r) {
-  const link = d => SITE + 'me/#t=' + sign_({ id: r.id, d: d, x: Date.now() + 14 * DAY }), rows = [r.email, r.phone, r.org, r.linkedin, r.social, r.met && 'Context: ' + r.met, r.note].filter(Boolean), esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+  const link = d => SITE + 'me/#t=' + sign_({ id: r.id, d: d, x: Date.now() + 14 * DAY }), rows = told_(r), esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
   const yes = link('yes'), no = link('no'), title = `${r.name} would like your contact`;
-  const button = (u, t, solid) => `<a href="${u}" style="display:inline-block;padding:14px 22px;margin:0 8px 8px 0;border-radius:99px;border:1px solid #221a12;text-decoration:none;${solid ? 'background:#221a12;color:#f7f2e8' : 'color:#221a12'}">${t}</a>`;
-  MailApp.sendEmail({ to: me_(), name: 'mordar.ski', replyTo: r.email, subject: title + (r.met ? ` (${r.met})` : ''), body: [title, '', ...rows, '', 'Approve and sync: ' + yes, 'Decline: ' + no].join('\n'),
-    htmlBody: `<div style="font:17px/1.5 Georgia,serif;color:#221a12"><p style="font-size:21px;margin:0 0 10px">${esc(title)}</p><p style="margin:0 0 20px">${rows.map(s => /^https:\/\/\S+$/.test(s) ? `<a href="${esc(s)}" style="color:#221a12">${esc(s)}</a>` : esc(s)).join('<br>')}</p>${button(yes, 'Approve and sync', true)}${button(no, 'Decline')}</div>` });
-  if (get_('TG_TOKEN') && get_('TG_CHAT')) try { telegram_('sendMessage', { chat_id: get_('TG_CHAT'), text: [title, ...rows].join('\n'), reply_markup: { inline_keyboard: [[{ text: 'Approve and sync', url: yes }, { text: 'Decline', url: no }]] } }); } catch (x) { console.warn('Telegram: ' + x); }
+  const button = (u, t, solid) => `<a href="${u}" style="display:inline-block;padding:14px 22px;margin:0 8px 8px 0;border:1px solid #111214;text-decoration:none;${solid ? 'background:#111214;color:#f3f3f1' : 'color:#111214'}">${t}</a>`;
+  MailApp.sendEmail({ to: me_(), name: 'mordar.ski', replyTo: r.email, subject: title + (r.met ? ` (${r.met})` : ''), body: [title, '', ...rows, '', 'Choose what to give: ' + yes, 'Decline: ' + no].join('\n'),
+    htmlBody: `<div style="font:17px/1.5 Futura,'Century Gothic',sans-serif;color:#111214"><p style="font-size:21px;margin:0 0 10px">${esc(title)}</p><p style="margin:0 0 20px">${rows.map(s => /^https:\/\/\S+$/.test(s) ? `<a href="${esc(s)}" style="color:#111214">${esc(s)}</a>` : esc(s)).join('<br>')}</p>${button(yes, 'Choose what to give', true)}${button(no, 'Decline')}</div>` });
+  if (get_('TG_TOKEN') && get_('TG_CHAT')) try { telegram_('sendMessage', { chat_id: get_('TG_CHAT'), text: [title, ...rows].join('\n'), reply_markup: { inline_keyboard: [[{ text: 'Choose what to give', url: yes }, { text: 'Decline', url: no }]] } }); } catch (x) { console.warn('Telegram: ' + x); }
 }
 
+/** A tap on Decline is enough. A tap on the other link first shows who is asking and his numbers and addresses; nothing leaves until he has ticked what this person gets. */
 function decide_(b) {
   const t = open_(b.t); if (!t) return { ok: false, say: 'This link has expired.' };
   const lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
     const r = load_(t.id); if (!r) return { ok: false, say: 'This request is no longer here.' };
     if (r.state !== 'pending') return { ok: true, state: r.state, who: r.who || '', again: true };
-    const who = r.name; let note = '';
-    if (t.d === 'yes') note = approve_(r); else r.state = 'declined';
+    const no = t.d !== 'yes' || b.no === true; if (!no && !Array.isArray(b.give)) return { ok: true, state: 'choose', who: r.name, rows: told_(r), lines: menu_(), from: me_() };
+    const who = r.name, email = r.email; let note = '';
+    if (no) r.state = 'declined'; else note = approve_(r, b.give);
     save_(bare_(r)); // their details leave the script once decided
-    return { ok: true, state: r.state, who: who, met: r.met, note: note };
+    return { ok: true, state: r.state, who: who, met: r.met, note: note, ...(!no && { gave: menu_().filter(l => r.give.includes(l.id)).map(l => l.name), mailed: r.mailed, email: email, pick: SITE + 'card/#c=' + r.id + '.' + r.key }) };
   } finally { lock.releaseLock(); }
 }
 
-/** Saves the person in Google Contacts and sends them the card. Each half is tried even if the other fails. */
-function approve_(r) {
-  const trouble = [];
+/** Saves the person in Google Contacts and, if he wants that, sends them the card. Each half is tried even if the other fails. */
+function approve_(r, give) {
+  const trouble = []; r.give = mine_lines_().map(l => l.id).filter(i => give.includes(i));
   try { contact_(r); } catch (x) { trouble.push('Google Contacts did not accept it: ' + x.message); }
-  try { card_(r); } catch (x) { trouble.push('The email did not leave: ' + x.message); }
+  r.mailed = false; if (give.includes('mail')) try { card_(r); r.mailed = true; } catch (x) { trouble.push('The email did not leave: ' + x.message); }
   r.state = 'approved'; return trouble.join(' ');
 }
 
@@ -140,20 +146,26 @@ function warm_() { try { People.People.searchContacts({ query: '', readMask: 'em
 
 function card_(r) {
   const first = r.name.split(' ')[0], file = Utilities.newBlob(vcf_(r), 'text/vcard', NAME + '.vcf');
-  MailApp.sendEmail({ to: r.email, name: NAME, replyTo: mails_()[0][1], subject: `${NAME}: my contact card`, attachments: [file],
+  const mail = mine_lines_().find(l => l.mail && r.give.includes(l.id));
+  MailApp.sendEmail({ to: r.email, name: NAME, ...(mail && { replyTo: mail.v }), subject: `${NAME}: my contact card`, attachments: [file],
     body: `Hi ${first},\n\nGood to meet you${r.met ? ' (' + r.met + ')' : ''}. My card is attached; it opens straight into your address book. We can also connect on LinkedIn: ${LINKS[0][1]}\n\nIf something comes to mind, just reply here.\n\nMarcel\n${SITE}` });
 }
 
 function vcf_(r) {
   const x = s => String(s).replace(/([\\;,])/g, '\\$1').replace(/\n/g, '\\n'), rows = []; let n = 0;
   const item = (prop, value, label) => { n++; rows.push(`item${n}.${prop}:${value}`, `item${n}.X-ABLabel:${x(label)}`); }; // iPhones take the name from X-ABLabel, Android phones from TYPE=X-...
-  for (const [label, v] of lines_('PHONES', 'PHONE')) { const tel = v.replace(/[^\d+]/g, ''); /^(mobile|phone)?$/i.test(label) ? rows.push('TEL;TYPE=CELL:' + tel) : item('TEL;TYPE=X-' + label.replace(/[^\w-]+/g, '-'), tel, label); }
-  mails_().forEach(([label, v], i) => rows.push(`EMAIL;TYPE=INTERNET;TYPE=${/work|imperial|office/i.test(label) || /\.ac\.uk$/i.test(v) ? 'WORK' : 'HOME'}${i ? '' : ';TYPE=PREF'}:${x(v)}`));
+  const given = mine_lines_().filter(l => (r.give || []).includes(l.id)); // only what he ticked for this person
+  for (const { label, v } of given.filter(l => !l.mail)) { const tel = v.replace(/[^\d+]/g, ''); /^(mobile|phone)?$/i.test(label) ? rows.push('TEL;TYPE=CELL:' + tel) : item('TEL;TYPE=X-' + label.replace(/[^\w-]+/g, '-'), tel, label); }
+  given.filter(l => l.mail).forEach(({ label, v }, i) => rows.push(`EMAIL;TYPE=INTERNET;TYPE=${/work|imperial|office/i.test(label) || /\.ac\.uk$/i.test(v) ? 'WORK' : 'HOME'}${i ? '' : ';TYPE=PREF'}:${x(v)}`));
   rows.push('URL:' + SITE, 'X-SOCIALPROFILE;TYPE=linkedin:' + LINKS[0][1]); for (const [label, url] of LINKS.concat(places_(get_('SOCIAL')))) item('URL', url, label);
   return ['BEGIN:VCARD', 'VERSION:3.0', 'N:Mordarski;Marcel;;;', 'FN:' + NAME, 'ORG:Imperial College London', 'TITLE:Quantum physicist', ...rows, r && r.met && 'NOTE:' + x('Met: ' + r.met), photo_(), 'END:VCARD'].filter(Boolean).join('\r\n') + '\r\n';
 }
 
 const mails_ = () => { const m = lines_('EMAILS', 'EMAIL'); return m.length ? m : [['', me_()]]; };
+/** Every address and number of his with four characters that stand for it, so that a request can remember which ones it was given. They change with his keys and say nothing about the number. */
+const mine_lines_ = () => [...mails_().map(l => [...l, true]), ...lines_('PHONES', 'PHONE')].map(([label, v, mail]) => ({ id: mac_('line ' + v).slice(0, 4), label: label, v: v, mail: !!mail }));
+/** The same as he sees them when he chooses: addresses in full, numbers by their name and last digits. */
+const menu_ = () => mine_lines_().map(l => ({ id: l.id, name: l.mail ? l.v : l.label || 'Phone', say: l.mail ? l.v : `${l.label || 'Phone'}, ends in ${l.v.replace(/\D/g, '').slice(-3)}` }));
 /** His numbers and addresses, one to a line or with semicolons between them, and an optional name in front: "WhatsApp: +00 000". The second key is where a single one used to be kept. */
 function lines_(key, old) { return String(get_(key) || get_(old) || '').split(/[\n;,]+/).map(l => l.trim()).filter(Boolean).slice(0, 6).map(l => { const m = l.match(/^([^:@+\d][^:@]{0,24}):\s*(.+)$/); return m ? [m[1].trim(), m[2].trim()] : ['', l]; }); }
 
@@ -170,7 +182,7 @@ function photo_() {
 }
 
 // ---- Marcel's own page -----------------------------------------------------------------------------------------------------
-function mine_() { warm_(); return { ok: true, seed: get_('VIP'), phones: get_('PHONES') || get_('PHONE') || '', emails: get_('EMAILS') || get_('EMAIL') || '', social: get_('SOCIAL') || '', talks: talks_(), telegram: !!(get_('TG_TOKEN') && get_('TG_CHAT')) }; }
+function mine_() { warm_(); return { ok: true, seed: get_('VIP'), phones: get_('PHONES') || get_('PHONE') || '', emails: get_('EMAILS') || get_('EMAIL') || '', social: get_('SOCIAL') || '', lines: menu_(), from: me_(), telegram: !!(get_('TG_TOKEN') && get_('TG_CHAT')) }; }
 
 function set_(b) {
   if (b.phones != null) put_('PHONES', String(b.phones).trim().slice(0, 400)); if (b.emails != null) put_('EMAILS', String(b.emails).trim().slice(0, 600)); if (b.social != null) put_('SOCIAL', String(b.social).trim().slice(0, 500)); let say = 'Saved.';
@@ -181,17 +193,18 @@ function set_(b) {
 /** Every key at once: his page, the QR code and the signature under approval links. */
 function renew_() { for (const k of ['OWNER', 'VIP', 'SECRET']) put_(k, random_()); letter_(); return { ok: true, say: 'A new link is in your inbox. The old one has stopped working, and so have approval links you have not used yet.' }; }
 
-/** The QR code on his phone carries the number of a five-minute window and its signature; it is good for half an hour. */
+/** The QR code on his phone carries the number of a five-minute window, what he gives with it (four characters each) and a signature over both; it is good for half an hour. Returns what he gives, or null. */
 function vip_(v) {
-  const p = String(v || '').split('.'), now = Math.floor(Date.now() / WINDOW), w = +p[0]; if (p.length !== 2 || !get_('VIP') || !(w <= now + 1 && w >= now - 6)) return false;
-  return same_(p[1], web_(Utilities.computeHmacSha256Signature(p[0], get_('VIP'))).slice(0, 16));
+  const p = String(v || '').split('.'), now = Math.floor(Date.now() / WINDOW), w = +p[0]; if (p.length !== 3 || !get_('VIP') || !(w <= now + 1 && w >= now - 6)) return null;
+  return same_(p[2], web_(Utilities.computeHmacSha256Signature(p[0] + '.' + p[1], get_('VIP'))).slice(0, 16)) ? p[1].match(/.{4}/g) || [] : null;
 }
 
 // ---- what is new -----------------------------------------------------------------------------------------------------------------
 /** New papers come from the two registries that have them first, arXiv for preprints and Crossref for journals and proceedings. They are read again every six hours when somebody visits; whatever does not answer keeps its last good list. */
 function feed_() {
   const cache = CacheService.getScriptCache(); if (!cache.get('fresh')) { cache.put('fresh', '1', 900); if (papers_()) cache.put('fresh', '1', 21600); }
-  return { papers: JSON.parse(get_('PAPERS') || '[]'), talks: talks_() };
+  const talks = talks_(), day = Utilities.formatDate(new Date(), 'Europe/London', 'yyyy-MM-dd'), shown = talks.filter(t => !t.gone).sort((a, b) => a.date < b.date ? 1 : -1), first = shown.filter(t => t.date >= day).pop() || shown[0]; if (first) { const p = picture_(first.url); if (p) first.picture = p; } // the one that may stand at the top of the section
+  return { papers: JSON.parse(get_('PAPERS') || '[]'), talks: talks };
 }
 
 function papers_() {
@@ -214,16 +227,47 @@ function journals_() {
   return JSON.parse(r.getContentText()).message.items.filter(w => /^(journal-article|proceedings-article|book-chapter)$/.test(w.type) && w.title && !/^(\w+ )?(correction|erratum|corrigendum)\b/i.test(w.title[0]) && (w.author || []).some(a => /^mordarski$/i.test(a.family || '') && /^marcel\b/i.test(a.given || ''))).map(w => { const at = plain_((w['container-title'] || [])[0]), date = w.created['date-time'].slice(0, 10); return { title: title_(plain_(w.title[0])), venue: ((at.match(/\(([A-Z][\w&-]{2,9})\)$/) || [])[1] || at) + ', ' + date.slice(0, 4), url: 'https://doi.org/' + w.DOI, date: date }; });
 }
 
-/** Talks and press: he pastes a link on his own page, and the title, the place and the date are read from it. What he types himself wins. */
-const talks_ = () => JSON.parse(get_('TALKS') || '[]');
+/** Talks and press. He pastes a link into his form; read_ finds out what it can about the page, he corrects it, talk_ keeps it. One property for each link, so the list can grow for years. A link of the built-in list can be changed or taken off in the same way. */
+const talks_ = () => { const all = props_().getProperties(); return Object.keys(all).filter(k => k.indexOf('t_') === 0).map(k => JSON.parse(all[k])); };
+const slot_ = url => 't_' + web_(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, url)).slice(0, 24);
+const line_ = (s, n) => String(s == null ? '' : s).replace(/[\u0000-\u001f\u007f<>]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
+const link_ = s => { const u = String(s || '').trim(); return /^https?:\/\/[^\s"<>]+\.[^\s"<>]+$/i.test(u) && u.length < 600 ? u : ''; };
+
 function talk_(b) {
-  const list = talks_(), url = String(b.url || '').trim(); if (!/^https?:\/\/[^\s"<>]+\.[^\s"<>]+$/i.test(url)) return { ok: false, say: 'That is not a link.' };
-  if (b.drop) { put_('TALKS', JSON.stringify(list.filter(t => t.url !== url))); return Object.assign(mine_(), { say: 'Removed.' }); }
-  let html = ''; try { html = UrlFetchApp.fetch(url, { muteHttpExceptions: true }).getContentText().slice(0, 4e5); } catch (x) { /* he can type it instead */ }
-  const meta = k => plain_((html.match(new RegExp(`<meta[^>]+(?:property|name)=["']${k}["'][^>]*?content=["']([^"']*)`, 'i')) || html.match(new RegExp(`<meta[^>]+content=["']([^"']*)["'][^>]*?(?:property|name)=["']${k}["']`, 'i')) || [])[1]), pick = re => (html.match(re) || [])[1] || '', cut = (s, n) => String(s || '').replace(/[\u0000-\u001f<>]+/g, ' ').trim().slice(0, n);
-  const date = [b.date, pick(/"startDate"\s*:\s*"(\d{4}-\d\d-\d\d)/), meta('article:published_time'), pick(/"datePublished"\s*:\s*"(\d{4}-\d\d-\d\d)/), pick(/<time[^>]+datetime=["'](\d{4}-\d\d-\d\d)/i)].map(d => String(d || '').slice(0, 10)).find(d => /^\d{4}-\d\d-\d\d$/.test(d)), what = cut(b.what || meta('og:title') || plain_(pick(/<title[^>]*>([\s\S]*?)<\/title>/i)), 160), where = cut(b.where || meta('og:site_name') || url.split('/')[2].replace(/^www\./, ''), 80);
-  if (!what) return { ok: false, say: 'That page does not give its title. Type it in.' }; if (!date) return { ok: false, say: 'That page does not give a date. Type it in.' };
-  put_('TALKS', JSON.stringify([{ date: date, where: where, kind: cut(b.kind, 40), what: what, url: url }].concat(list.filter(t => t.url !== url)).slice(0, 25))); return Object.assign(mine_(), { say: `Added: ${what}, ${where}, ${date}.` });
+  if (b.url == null) return { ok: true, talks: talks_() };
+  const url = link_(b.url); if (!url) return { ok: false, say: 'That is not a link.' };
+  const off = u => b.built === true ? put_(slot_(u), JSON.stringify({ url: u, gone: true })) : props_().deleteProperty(slot_(u)); if (b.drop) { off(url); return { ok: true, talks: talks_(), say: 'Taken off the site.' }; }
+  const t = { date: line_(b.date, 10), where: line_(b.where, 80), kind: line_(b.kind, 40), what: line_(b.what, 160), url: url }; if (!t.where) return { ok: false, say: 'Say where: a place, a newspaper, a network.' }; if (!/^\d{4}-\d\d(-\d\d)?$/.test(t.date)) return { ok: false, say: 'Add the date.' }; if (!t.what) t.what = t.where;
+  if (link_(b.old) && b.old !== url) off(b.old); put_(slot_(url), JSON.stringify(t)); return { ok: true, talks: talks_(), say: 'It is on the site.' };
+}
+
+function read_(b) {
+  const url = link_(b.url); if (!url) return { ok: false, say: 'That is not a link.' };
+  const host = url.split('/')[2].toLowerCase().replace(/^(www|m|mobile|[a-z]{2})\./, ''), post = { 'linkedin.com': 'LinkedIn', 'instagram.com': 'Instagram', 'x.com': 'X', 'twitter.com': 'X', 'facebook.com': 'Facebook', 'tiktok.com': 'TikTok', 'threads.net': 'Threads', 'bsky.app': 'Bluesky' }[host], page = page_(url), type = (page.html.match(/"@type"\s*:\s*"(\w+)"/g) || []).join(' ');
+  let what = page.meta('og:title') || page.title, where = page.meta('og:site_name'), date = [(page.html.match(/"startDate"\s*:\s*"(\d{4}-\d\d-\d\d)/) || [])[1], page.meta('article:published_time'), page.meta('datePublished'), page.meta('uploadDate'), (page.html.match(/"(?:datePublished|uploadDate)"\s*:\s*"(\d{4}-\d\d-\d\d)/) || [])[1], (page.html.match(/<time[^>]+datetime=["'](\d{4}-\d\d-\d\d)/i) || [])[1]].map(d => String(d || '').slice(0, 10)).find(d => /^\d{4}-\d\d-\d\d$/.test(d)) || '';
+  if (/^(youtube\.com|youtu\.be)$/.test(host)) try { const v = JSON.parse(UrlFetchApp.fetch('https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent(url), { muteHttpExceptions: true }).getContentText()); what = v.title; where = v.author_name; } catch (x) { /* whatever the page said */ }
+  if (post) { where = post; date = when_(url); const said = url.match(/linkedin\.com\/posts\/[^_/]+_(.+?)-(?:activity|ugcpost|share)-/i); what = said ? decodeURIComponent(said[1]).replace(/-+/g, ' ').replace(/^./, c => c.toUpperCase()) : /log ?in|sign ?up|instagram$|facebook$|^x$/i.test(what) ? '' : what; }
+  const kind = post ? 'Post' : /Podcast|RadioEpisode/.test(type) || /spotify\.com$|podcast/.test(host) ? 'Podcast' : /Event/.test(type) ? 'Talk' : /VideoObject/.test(type) || /^youtu/.test(host) ? 'Video' : /Article|BlogPosting/.test(type) ? 'Article' : '';
+  return { ok: true, url: url, where: line_(where || host, 80), kind: kind, what: line_(what, 160), date: date, say: !page.html ? 'That page does not let anyone read it. Fill in what is missing.' : date && what ? 'Is this right?' : 'Fill in what is missing.' };
+}
+
+/** A post on LinkedIn, X, Instagram or TikTok carries its time inside its own number, so the date is known even when the page is closed to strangers. */
+function when_(url) {
+  const n = re => +(url.match(re) || [])[1] || 0, li = n(/(?:activity|ugcpost|share)[-:](\d{15,})/i), x = n(/\/status(?:es)?\/(\d{15,})/), tt = n(/\/video\/(\d{15,})/), ig = (url.match(/instagram\.com\/(?:[\w.]+\/)?(?:p|reels?|tv)\/([\w-]{9,12})/) || [])[1];
+  const code = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_', at = li ? li / 4194304 : x ? x / 4194304 + 1288834974657 : tt ? tt / 4294967.296 : ig ? ig.split('').reduce((a, c) => a * 64 + code.indexOf(c), 0) / 8388608 + 1314220021721 : 0;
+  return at > 1.2e12 && at < Date.now() + DAY ? Utilities.formatDate(new Date(at), 'Europe/London', 'yyyy-MM-dd') : '';
+}
+
+function page_(url) {
+  let html = ''; try { const r = UrlFetchApp.fetch(url, { muteHttpExceptions: true }); if (r.getResponseCode() < 400) html = r.getContentText().slice(0, 6e5); } catch (x) { console.warn('Page: ' + x); }
+  return { html: html, title: plain_((html.match(/<title[^>]*>([\s\S]*?)<\/title>/i) || [])[1]), meta: k => plain_((html.match(new RegExp(`<meta[^>]+(?:property|name|itemprop)=["']${k}["'][^>]*?content=(?:"([^"]*)"|'([^']*)')`, 'i')) || html.match(new RegExp(`<meta[^>]+content=(?:"([^"]*)"|'([^']*)')[^>]*?(?:property|name|itemprop)=["']${k}["']`, 'i')) || []).slice(1).find(Boolean)) };
+}
+
+/** The picture a page shows when it is shared, cut to the shape of the preview by a free image service. Read again every six hours, like the papers; without one the preview is words alone. */
+function picture_(url) {
+  const cache = CacheService.getScriptCache(), key = 'pic' + slot_(url), had = cache.get(key); if (had != null) return had; let out = '';
+  try { const src = page_(url).meta('og:image').replace(/^\/\//, 'https://').replace(/^\/(?!\/)/, url.split('/').slice(0, 3).join('/') + '/'); if (/^https?:/.test(src)) { const r = UrlFetchApp.fetch('https://images.weserv.nl/?w=800&h=450&fit=cover&output=webp&q=55&url=' + encodeURIComponent(src), { muteHttpExceptions: true }), b = r.getContent(); if (r.getResponseCode() === 200 && b.length > 500 && b.length < 7e4) out = 'data:image/webp;base64,' + Utilities.base64Encode(b); } } catch (x) { console.warn('Picture: ' + x); }
+  cache.put(key, out, 21600); return out;
 }
 
 // ---- small tools -----------------------------------------------------------------------------------------------------------------
@@ -235,7 +279,7 @@ function open_(t) { const p = String(t || '').split('.'); if (p.length !== 2 || 
 function same_(a, b) { a = String(a || ''); b = String(b || ''); if (!b || a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; }
 /** Whatever was typed, a full address or just a name, becomes a LinkedIn address. */
 function linkedin_(s) { if (!s) return ''; const m = s.match(/linkedin\.com\/([^\s?#]+)/i), h = s.replace(/^@/, '').trim(); return m ? 'https://www.linkedin.com/' + m[1].replace(/\/+$/, '') : /^[\p{L}\p{N}_-]{3,100}$/u.test(h) ? 'https://www.linkedin.com/in/' + h : ''; }
-const bare_ = r => ({ id: r.id, key: r.key, at: r.at, state: r.state, met: r.met, who: r.who || r.name });
+const bare_ = r => ({ id: r.id, key: r.key, at: r.at, state: r.state, met: r.met, who: r.who || r.name, give: r.give, mailed: r.mailed });
 const save_ = r => put_('r_' + r.id, JSON.stringify(r));
 const load_ = id => { const s = /^[\w-]{10,40}$/.test(String(id)) && get_('r_' + id); return s ? JSON.parse(s) : null; };
 function tidy_() { const all = props_().getProperties(), old = Date.now() - 15 * DAY; for (const k in all) if (k.indexOf('r_') === 0 && JSON.parse(all[k]).at < old) props_().deleteProperty(k); }
