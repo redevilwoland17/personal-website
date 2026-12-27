@@ -14,9 +14,8 @@
     },
     "imperial": {
       "label": "Imperial College London",
-      "what": "Profile",
-      "url": null,
-      "later": "https://profiles.imperial.ac.uk/marcel.mordarski25"
+      "what": "Department of Computing",
+      "url": "https://www.doc.ic.ac.uk/~mm5925/"
     },
     "orcid": {
       "label": "ORCID",
@@ -185,6 +184,7 @@
   ],
   "mandate": "Venture Fellow at Creator Fund since October 2025, looking for founders in quantum technologies and deep tech.",
   "city": "London",
+  "department": "https://www.imperial.ac.uk/computing/",
   "press": [
     {
       "label": "Dark background",
@@ -320,5 +320,9 @@
       "what": "The Theatre of Spin Glass",
       "url": "https://www.nottingham.ac.uk/conference/fac-sci/society-for-natural-sciences-student-conference/programme/programme.aspx"
     }
-  ]
+  ],
+  "people": {
+    "William Knottenbelt": "https://www.doc.ic.ac.uk/~wjk/",
+    "Luca Magri": "https://lucamagri.com/the_team.html"
+  }
 }
