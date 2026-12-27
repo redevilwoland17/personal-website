@@ -177,7 +177,7 @@ if (!PREVIEW) put('imperial/index.html', `<!doctype html>
 <meta name="theme-color" content="#f3f3f1">
 <link rel="canonical" href="${esc(S.profiles.imperial.url)}">
 <link rel="me" href="${S.url}">
-<link rel="icon" href="data:image/svg+xml;base64,${readFileSync('static/icon.svg').toString('base64')}">
+<link rel="icon" href="${S.url}icon.svg" type="image/svg+xml">
 <meta property="og:title" content="${esc(S.name)}"><meta property="og:description" content="${esc(S.roles)}"><meta property="og:type" content="website"><meta property="og:url" content="${esc(S.profiles.imperial.url)}"><meta property="og:image" content="${S.url}og.jpg">
 <style>${css}</style>
 </head>
