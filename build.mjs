@@ -2,6 +2,7 @@
 // node build.mjs            -> dist/, ready for https://mordar.ski/
 // node build.mjs --preview  -> preview/, relative links, a rehearsed contact exchange, sample dates marked as samples
 import { readFileSync, writeFileSync, mkdirSync, cpSync, rmSync, existsSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { esc, brief, news } from './src/news.js';
 const PREVIEW = process.argv.includes('--preview'), OUT = PREVIEW ? 'preview' : 'dist', S = JSON.parse(readFileSync('content/site.json', 'utf8')), V = PREVIEW ? '' : '?' + Date.now().toString(36);
 const ICON = PREVIEW ? '' : '?m'; // change this when the icon changes: browsers keep an icon for as long as its address stays the same
@@ -128,6 +129,45 @@ put('press/index.html', page({ title: `Press, ${S.name}`, desc: `Biographies, to
 // ---- me: the QR for his own phone ---------------------------------------------------------------------------------------
 put('me/index.html', page({ title: 'My QR', desc: 'Private.', path: 'me/', depth: 1, cls: 'me dark', robots: 'noindex', data, scripts: `<script type="module" src="${link('me.js', 1)}${V}"></script>`,
   body: `<main><h1 class="vh">My QR code</h1><div id="qr" role="img" aria-label="QR code"></div><p id="hint"></p><label>Where are we?<input id="met" placeholder="QCrypt 2027" maxlength="60" autocomplete="off"></label></main>` }));
+
+// ---- his page at Imperial ----------------------------------------------------------------------------------------------------
+// One file with everything in it. The Department's server holds a copy (~/public_html/index.html); the copy takes its words from this address on every visit.
+const people = Object.entries(S.people).reduce((t, [n, u]) => t.replace(esc(n), `<a href="${esc(u)}" rel="noopener">${esc(n)}</a>`), esc(S.bios[1].text));
+const inline = ['portrait', 'strokes', 'news', 'imperial'].map(f => readFileSync(`src/${f}.js`, 'utf8').replace(/^import .*$/gm, '').replace(/^export (?=const|function)/gm, '')).join('\n'), sha = createHash('sha256').update(inline).digest('base64');
+const css = readFileSync('src/style.css', 'utf8').replace('fonts/jost.woff2', `data:font/woff2;base64,${readFileSync('src/fonts/jost.woff2').toString('base64')}`);
+if (!PREVIEW) put('imperial/index.html', `<!doctype html>
+<html lang="en-GB" class="imperial">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-${sha}'; style-src 'unsafe-inline'; font-src data:; img-src data: ${S.url}; connect-src ${data.site} https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+<title>${esc(S.name)}, Imperial College London</title>
+<meta name="description" content="${esc(S.bios[0].text)}">
+<meta name="theme-color" content="#f3f3f1">
+<link rel="canonical" href="${esc(S.profiles.imperial.url)}">
+<link rel="me" href="${S.url}">
+<link rel="icon" href="data:image/svg+xml;base64,${readFileSync('static/icon.svg').toString('base64')}">
+<meta property="og:title" content="${esc(S.name)}"><meta property="og:description" content="${esc(S.roles)}"><meta property="og:url" content="${esc(S.profiles.imperial.url)}"><meta property="og:image" content="${S.url}og.jpg">
+<style>${css}</style>
+</head>
+<body>
+<main>
+<div class="sheet"><canvas role="img" aria-label="Portrait of ${esc(S.name)}"></canvas><noscript><img src="${S.url}${S.portrait}" alt="Portrait of ${esc(S.name)}"></noscript></div>
+<div id="words">
+<header><h1>${S.name.split(' ').map(esc).join('<br>')}</h1>
+<p class="roles"><span>Quantum physicist and PhD candidate</span> <span><a href="${esc(S.department)}">Department of Computing</a></span> <span>Imperial College London</span></p>
+<p><a class="go" href="${S.url}" rel="me">mordar.ski</a> <a class="act" href="${S.url}#contact">Exchange contact</a></p></header>
+<p>${people}</p>
+<h2>Publications</h2>
+<ul class="papers" id="papers">${S.papers.map(p => `<li><a href="${esc(p.url)}" rel="noopener">${esc(brief(p.title))}</a><small>${esc(p.venue)}</small></li>`).join('')}</ul>
+${cards(['scholar', 'orcid', 'arxiv', 'github', 'linkedin'])}
+</div>
+</main>
+<script type="application/json" id="data">${JSON.stringify({ site: data.site, api: data.api, photo: S.portrait })}</script>
+<script type="module">${inline}</script>
+</body>
+</html>
+`);
 
 put('404.html', page({ title: 'Off-piste', desc: 'This page does not exist.', path: '404.html', depth: 0, cls: 'lost', robots: 'noindex', body: `<main><h1>Off-piste</h1><p>There is nothing down this way. <a href="${link('', 0)}">Back to the start.</a></p></main>` }));
 
