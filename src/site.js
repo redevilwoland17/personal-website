@@ -2,22 +2,15 @@
 import { drawing } from './strokes.js';
 import { COLS, ROWS } from './portrait.js';
 import { exchange } from './exchange.js';
-import { brief, news } from './news.js';
+import { news, papers } from './news.js';
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)], root = document.documentElement, D = JSON.parse($('#data').textContent), card = root.classList.contains('card');
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, side = matchMedia('(min-width: 901px)'), clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), box = e => e.getBoundingClientRect();
 const ex = exchange(D); // the form; ex.open runs from 0 (nothing typed) to 1 (approved)
 
 // the publications are a copy of his Google Scholar profile; what arXiv and the journals have published since then arrives through the script behind the site
-const list = $('#papers'), key = t => brief(t).normalize('NFKD').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().slice(0, 30), root0 = D.preview ? '' : '/';
-const headlines = more => { const e = $('#news'); if (!e || !D.talks) return; const h = news([...more, ...D.talks.filter(t => !more.some(m => m.url === t.url))], root0), t = document.createElement('template'); t.innerHTML = h; if (t.innerHTML !== e.innerHTML) e.innerHTML = h; };
-headlines([]); (async () => {
-  if (!D.api || !list) return;
-  try {
-    const f = await (await fetch(D.api + '?a=feed')).json(), had = new Map([...list.children].map(li => [key($('a', li).textContent), li]));
-    for (const p of (f.papers || []).filter(p => /^https:/.test(p.url)).sort((a, b) => a.date < b.date ? -1 : 1)) { let li = had.get(key(p.title)); const fresh = !li; if (fresh) { li = document.createElement('li'); li.dataset.figure = 'pulses'; li.innerHTML = '<a rel="noopener"></a><small></small>'; $('a', li).textContent = brief(p.title); had.set(key(p.title), li); } if (fresh || /^arXiv/.test($('small', li).textContent) && !/^arXiv/.test(p.venue)) { $('a', li).href = p.url; $('small', li).textContent = p.venue; } if (fresh) list.prepend(li); } // a preprint takes the name of the journal that prints it
-    if ((f.talks || []).length) headlines(f.talks);
-  } catch { /* the built-in list stays */ }
-})();
+const list = $('#papers'), root0 = D.preview ? '' : '/';
+const headlines = more => { const e = $('#news'); if (!e || !D.talks) return; const h = news([...more.filter(t => !t.gone), ...D.talks.filter(t => !more.some(m => m.url === t.url))], root0), t = document.createElement('template'); t.innerHTML = h; if (t.innerHTML !== e.innerHTML) e.innerHTML = h; }; // what he adds or changes with his form wins over the built-in list
+headlines([]); (async () => { if (!D.api || !list) return; try { const f = await (await fetch(D.api + '?a=feed')).json(); papers(list, f.papers); if ((f.talks || []).length) headlines(f.talks); } catch { /* the built-in lists stay */ } })();
 if ('serviceWorker' in navigator && !D.preview) addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
 
 // links within the page, done by hand so that they also work inside a preview frame
