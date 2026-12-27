@@ -5,7 +5,7 @@ import { readFileSync, writeFileSync, mkdirSync, cpSync, rmSync, existsSync } fr
 import { createHash } from 'node:crypto';
 import { esc, brief, news } from './src/news.js';
 const PREVIEW = process.argv.includes('--preview'), OUT = PREVIEW ? 'preview' : 'dist', S = JSON.parse(readFileSync('content/site.json', 'utf8')), V = PREVIEW ? '' : '?' + Date.now().toString(36);
-const ICON = PREVIEW ? '' : '?p'; // change this when the icon changes: browsers keep an icon for as long as its address stays the same
+const ICON = PREVIEW ? '' : '?p2'; // change this when the icon changes: browsers, phones above all, keep an icon for as long as its address stays the same
 rmSync(OUT, { recursive: true, force: true }); mkdirSync(OUT, { recursive: true });
 const put = (p, t) => { const f = `${OUT}/${p}`; mkdirSync(f.slice(0, f.lastIndexOf('/')), { recursive: true }); writeFileSync(f, t); };
 // links: absolute on the domain, relative in a preview
@@ -13,7 +13,7 @@ const link = (to, depth) => !PREVIEW ? '/' + to : (depth ? '../'.repeat(depth) :
 const live = ids => ids.map(i => ({ id: i, ...S.profiles[i] })).filter(p => p.url || p.page);
 const cards = (ids, most = 9) => `<ul class="cards">${live(ids).slice(0, most).map(p => `<li><a href="${esc(p.page ? link(p.page, 0) : p.url)}"${p.page ? '' : ` rel="${p.other ? '' : 'me '}noopener"`}>${esc(p.label)}<small>${esc(p.what)}</small></a></li>`).join('')}</ul>`;
 const roles = S.roles.split('. ').map(t => `<span>${esc(t.replace(/\.$/, ''))}.</span>`).join(' '); // one role to a line
-const person = { '@context': 'https://schema.org', '@type': 'Person', '@id': S.url + '#person', name: S.name, url: S.url, image: S.url + S.press[0].file, jobTitle: ['Quantum physicist', 'PhD candidate', 'Venture Fellow'], description: S.bios[0].text,
+const person = { '@context': 'https://schema.org', '@type': 'Person', '@id': S.url + '#person', name: S.name, url: S.url, image: S.url + S.press[0].file, jobTitle: ['Quantum Physicist', 'PhD Candidate', 'Venture Fellow'], description: S.bios[0].text,
   affiliation: [{ '@type': 'CollegeOrUniversity', name: 'Imperial College London', url: 'https://www.imperial.ac.uk/' }, { '@type': 'Organization', name: 'Creator Fund', url: 'https://thecreatorfund.com/' }],
   alumniOf: [{ '@type': 'CollegeOrUniversity', name: 'University of Cambridge' }, { '@type': 'CollegeOrUniversity', name: 'University College London' }],
   knowsAbout: ['quantum cryptography', 'quantum key distribution', 'quantum machine learning', 'reinforcement learning', 'venture capital', 'scientific diplomacy'],
@@ -28,7 +28,7 @@ const page = ({ title, desc, path, depth, body, cls = '', data = null, scripts =
 ${PREVIEW ? `<meta name="claude:search" content="${esc(PREVIEW_NOTE[path] || PREVIEW_NOTE[''])}">\n` : ''}<meta name="description" content="${esc(desc)}">
 ${robots ? `<meta name="robots" content="${robots}">\n` : ''}<meta name="theme-color" content="${/me|dark/.test(cls) ? '#111214' : '#f3f3f1'}">
 <meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:type" content="website"><meta property="og:url" content="${S.url}${path}"><meta property="og:image" content="${S.url}og.jpg"><meta name="twitter:card" content="summary_large_image">
-${PREVIEW ? '' : `<link rel="canonical" href="${S.url}${path}">\n`}${PREVIEW ? '' : `<link rel="icon" href="/favicon.ico" sizes="32x32">\n`}<link rel="icon" href="${link('icon.svg', depth)}${ICON}" type="image/svg+xml">${PREVIEW ? '' : `\n<link rel="apple-touch-icon" href="/icon-180.png${ICON}">`}
+${PREVIEW ? '' : `<link rel="canonical" href="${S.url}${path}">\n`}${PREVIEW ? '' : `<link rel="icon" href="/favicon.ico${ICON}" sizes="32x32">\n`}<link rel="icon" href="${link('icon.svg', depth)}${ICON}" type="image/svg+xml">${PREVIEW ? '' : `\n<link rel="apple-touch-icon" href="/icon-180.png${ICON}">`}
 <link rel="preload" href="${link('fonts/jost.woff2', depth)}" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="${link('style.css', depth)}${V}">
 ${head}</head>
@@ -63,7 +63,7 @@ ${PREVIEW ? `<aside class="inbox" id="inbox" hidden><p>Preview only: this is wha
 const P = S.pillars, data = { site: process.env.SITE || S.url, api: process.env.API || S.api, preview: PREVIEW, photo: S.portrait, linkedin: S.profiles.linkedin.url }, home = { ...data, talks: S.talks };
 
 // ---- home --------------------------------------------------------------------------------------------------------
-put('index.html', page({ title: PREVIEW ? 'mordar.ski' : `${S.name}, quantum physicist`, desc: `${S.roles} ${S.question}`, path: '', depth: 0, cls: 'home', data: home,
+put('index.html', page({ title: PREVIEW ? 'mordar.ski' : `${S.name}, Quantum Physicist`, desc: `${S.roles} ${S.question}`, path: '', depth: 0, cls: 'home', data: home,
   head: `<script type="application/ld+json">${JSON.stringify(person)}</script>\n${PREVIEW ? '' : '<link rel="manifest" href="/card/manifest.webmanifest">\n<link rel="alternate" type="text/markdown" href="/index.md">\n'}`,
   scripts: `<script type="module" src="site.js${V}"></script>`,
   body: `<a class="skip" href="#contact">Skip to contact</a>
@@ -158,7 +158,7 @@ const inline = ['portrait', 'strokes', 'news', 'imperial'].map(f => readFileSync
 const css = readFileSync('src/style.css', 'utf8').replace('fonts/jost.woff2', `data:font/woff2;base64,${readFileSync('src/fonts/jost.woff2').toString('base64')}`);
 const words = `<div id="words">
 <header><h1>${S.name.split(' ').map(esc).join('<br>')}</h1>
-<p class="roles"><span>Quantum physicist and PhD candidate</span> <span><a href="${esc(S.department)}">Department of Computing</a></span> <span>Imperial College London</span></p>
+<p class="roles"><span>Quantum Physicist and PhD Candidate</span> <span><a href="${esc(S.department)}">Department of Computing</a></span> <span>Imperial College London</span></p>
 <p><a class="go" href="${S.url}" rel="me">mordar.ski</a> <a class="act" href="${S.url}#contact">Exchange contact</a></p></header>
 <p>${people}</p>
 <h2>Publications</h2>
@@ -177,7 +177,7 @@ if (!PREVIEW) put('imperial/index.html', `<!doctype html>
 <meta name="theme-color" content="#f3f3f1">
 <link rel="canonical" href="${esc(S.profiles.imperial.url)}">
 <link rel="me" href="${S.url}">
-<link rel="icon" href="${S.url}icon.svg" type="image/svg+xml">
+<link rel="icon" href="${S.url}favicon.ico${ICON}" sizes="32x32"><link rel="icon" href="${S.url}icon.svg${ICON}" type="image/svg+xml">
 <meta property="og:title" content="${esc(S.name)}"><meta property="og:description" content="${esc(S.roles)}"><meta property="og:type" content="website"><meta property="og:url" content="${esc(S.profiles.imperial.url)}"><meta property="og:image" content="${S.url}og.jpg">
 <style>${css}</style>
 </head>
@@ -211,7 +211,7 @@ put('me/manifest.webmanifest', JSON.stringify({ name: S.mark, short_name: 'morda
 
 for (const f of ['strokes.js', 'portrait.js', 'news.js', 'site.js', 'exchange.js', 'press.js', 'me.js', 'add.js', 'qr.js', 'style.css']) if (existsSync('src/' + f)) writeFileSync(`${OUT}/${f}`, readFileSync('src/' + f, 'utf8').replace(/from '\.\/(\w+)\.js'/g, `from './$1.js${V}'`));
 cpSync('src/fonts', OUT + '/fonts', { recursive: true }); cpSync('static', OUT, { recursive: true });
-if (!PREVIEW && existsSync('src/sw.js')) put('sw.js', readFileSync('src/sw.js', 'utf8').replaceAll('__V__', V.slice(1)));
+if (!PREVIEW && existsSync('src/sw.js')) put('sw.js', readFileSync('src/sw.js', 'utf8').replaceAll('__V__', V.slice(1)).replaceAll('__ICON__', ICON));
 if (PREVIEW) { for (const f of ['sw.js', 'me', 'me.js', 'add.js', 'qr.js']) rmSync(`${OUT}/${f}`, { force: true, recursive: true }); }
 if (!PREVIEW) { // a QR code for closing slides, badges and NFC stickers
   const { encode } = await import('./src/qr.js'), q = encode(S.url + 'card/', { ecc: 'M', border: 2 });
