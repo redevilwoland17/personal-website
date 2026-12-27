@@ -158,7 +158,7 @@ function vcf_(r) {
   for (const { label, v } of given.filter(l => !l.mail)) { const tel = v.replace(/[^\d+]/g, ''); /^(mobile|phone)?$/i.test(label) ? rows.push('TEL;TYPE=CELL:' + tel) : item('TEL;TYPE=X-' + label.replace(/[^\w-]+/g, '-'), tel, label); }
   given.filter(l => l.mail).forEach(({ label, v }, i) => rows.push(`EMAIL;TYPE=INTERNET;TYPE=${/work|imperial|office/i.test(label) || /\.ac\.uk$/i.test(v) ? 'WORK' : 'HOME'}${i ? '' : ';TYPE=PREF'}:${x(v)}`));
   rows.push('URL:' + SITE, 'X-SOCIALPROFILE;TYPE=linkedin:' + LINKS[0][1]); for (const [label, url] of LINKS.concat(places_(get_('SOCIAL')))) item('URL', url, label);
-  return ['BEGIN:VCARD', 'VERSION:3.0', 'N:Mordarski;Marcel;;;', 'FN:' + NAME, 'ORG:Imperial College London', 'TITLE:Quantum physicist', ...rows, r && r.met && 'NOTE:' + x('Met: ' + r.met), photo_(), 'END:VCARD'].filter(Boolean).join('\r\n') + '\r\n';
+  return ['BEGIN:VCARD', 'VERSION:3.0', 'N:Mordarski;Marcel;;;', 'FN:' + NAME, 'ORG:Imperial College London', 'TITLE:Quantum Physicist', ...rows, r && r.met && 'NOTE:' + x('Met: ' + r.met), photo_(), 'END:VCARD'].filter(Boolean).join('\r\n') + '\r\n';
 }
 
 const mails_ = () => { const m = lines_('EMAILS', 'EMAIL'); return m.length ? m : [['', me_()]]; };
@@ -204,11 +204,11 @@ function vip_(v) {
 function feed_() {
   const cache = CacheService.getScriptCache(); if (!cache.get('fresh')) { cache.put('fresh', '1', 900); if (papers_()) cache.put('fresh', '1', 21600); }
   const talks = talks_(), day = Utilities.formatDate(new Date(), 'Europe/London', 'yyyy-MM-dd'), shown = talks.filter(t => !t.gone).sort((a, b) => a.date < b.date ? 1 : -1), first = shown.filter(t => t.date >= day).pop() || shown[0]; if (first) { const p = picture_(first.url); if (p) first.picture = p; } // the one that may stand at the top of the section
-  return { papers: JSON.parse(get_('PAPERS') || '[]'), talks: talks };
+  return { papers: JSON.parse(get_('PAPERS') || '[]'), names: JSON.parse(get_('NAMES') || '[]'), talks: talks };
 }
 
 function papers_() {
-  const had = JSON.parse(get_('PAPERS') || '[]'), pre = p => /^arXiv/.test(p.venue), read = f => { try { return f(); } catch (x) { console.warn(x.message); return null; } }, a = read(arxiv_), j = read(journals_), out = j || had.filter(p => !pre(p));
+  const had = JSON.parse(get_('PAPERS') || '[]'), pre = p => /^arXiv/.test(p.venue), read = f => { try { return f(); } catch (x) { console.warn(x.message); return null; } }, all = read(arxiv_), a = all && all.filter(p => p.date >= SINCE), j = read(journals_), out = j || had.filter(p => !pre(p)); if (all) put_('NAMES', JSON.stringify(all.map(p => ({ title: p.title, url: p.url })))); // he may rename a paper, an old one too
   put_('PAPERS', JSON.stringify(out.concat((a || had.filter(pre)).filter(p => !out.some(q => alike_(p.title, q.title)))).sort((x, y) => x.date < y.date ? 1 : -1).slice(0, 30))); return !!(a && j); // a preprint makes way for its journal version
 }
 
@@ -219,7 +219,7 @@ const title_ = t => t.replace(/[^\s\u2013\u2014-]+/g, (w, at) => /[A-Z]/.test(w)
 
 function arxiv_() {
   const r = UrlFetchApp.fetch('https://export.arxiv.org/api/query?search_query=au:%22Marcel+Mordarski%22&sortBy=submittedDate&sortOrder=descending&max_results=40', { muteHttpExceptions: true }); if (r.getResponseCode() !== 200) throw Error('arXiv answered ' + r.getResponseCode());
-  const ns = XmlService.getNamespace('http://www.w3.org/2005/Atom'); return XmlService.parse(r.getContentText()).getRootElement().getChildren('entry', ns).map(e => { const date = e.getChildText('published', ns).slice(0, 10); return { title: title_(plain_(e.getChildText('title', ns))), venue: 'arXiv, ' + date.slice(0, 4), url: e.getChildText('id', ns).replace(/^http:/, 'https:').replace(/v\d+$/, ''), date: date }; }).filter(p => p.date >= SINCE);
+  const ns = XmlService.getNamespace('http://www.w3.org/2005/Atom'); return XmlService.parse(r.getContentText()).getRootElement().getChildren('entry', ns).map(e => { const date = e.getChildText('published', ns).slice(0, 10); return { title: title_(plain_(e.getChildText('title', ns))), venue: 'arXiv, ' + date.slice(0, 4), url: e.getChildText('id', ns).replace(/^http:/, 'https:').replace(/v\d+$/, ''), date: date }; });
 }
 
 function journals_() {
