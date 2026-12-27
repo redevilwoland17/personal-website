@@ -2,7 +2,7 @@
   "name": "Marcel Mordarski",
   "url": "https://mordar.ski/",
   "api": "https://script.google.com/macros/s/AKfycbwOTz0kg4blUAu8njTXZhNN_Z6nVPP3R33n52I-QywCukLtt2t38vThK-fuMbvxghH5lQ/exec",
-  "updated": "2026-12-26",
+  "updated": "2026-12-27",
   "question": "How much of a quantum guarantee survives the real world?",
   "roles": "Quantum physicist at Imperial College London. Venture Fellow at Creator Fund.",
   "portrait": "portrait-cut.webp",
@@ -31,6 +31,12 @@
       "label": "GitHub",
       "what": "Code",
       "url": "https://github.com/redevilwoland17"
+    },
+    "supervisor": {
+      "label": "William Knottenbelt",
+      "what": "Supervisor",
+      "url": "https://www.doc.ic.ac.uk/~wjk/",
+      "other": true
     },
     "creator": {
       "label": "Creator Fund",
@@ -61,7 +67,8 @@
         "imperial",
         "orcid",
         "arxiv",
-        "github"
+        "github",
+        "supervisor"
       ]
     },
     "venture": {
@@ -237,6 +244,13 @@
       "url": "https://qcrypt.net/2026/sessions/stuff/poster-even/"
     },
     {
+      "date": "2026-06-02",
+      "where": "Milionerzy, Polsat",
+      "kind": "Television, in Polish",
+      "what": "A physicist who writes algorithms for quantum computers takes the chair, episode 114",
+      "url": "https://www.polsat.pl/news/2026-06-02/milionerzy-odcinek-114-wiosna-2026-wzor-na-milion/"
+    },
+    {
       "date": "2026-05-14",
       "where": "Distributed Quantum Computing Conference, London",
       "kind": "Talk",
@@ -265,6 +279,13 @@
       "url": "https://www.rmfclassic.pl/podcasty/ameryka-i-ja-lidia-krawczuk,58,101047.html"
     },
     {
+      "date": "2025-09-09",
+      "where": "Ameryka i ja, Instagram",
+      "kind": "Clip, in Polish",
+      "what": "On the legend of the start-up sketched on a napkin",
+      "url": "https://www.instagram.com/reel/DOY0P46EQ4z/"
+    },
+    {
       "date": "2025-02-19",
       "where": "UKFin+ Wicked Lunch",
       "kind": "Panel",
@@ -284,6 +305,13 @@
       "kind": "Poster",
       "what": "Spin-Qubit Transistors: Ge-hole and other quantum systems with long-range exchange coupling",
       "url": "https://yqis24.sciencesconf.org/page/yqis_program?lang=en"
+    },
+    {
+      "date": "2024-04-28",
+      "where": "Cambridge Radio",
+      "kind": "Interview",
+      "what": "Polish Waves with Sebastian Lesniewski",
+      "url": "https://www.mixcloud.com/Cambridge105/polish-waves-28042024/"
     },
     {
       "date": "2023-11-05",
@@ -307,6 +335,13 @@
       "url": "https://wroclaw.wyborcza.pl/wroclaw/7,35771,30310299,1500-km-na-wybory-do-tokio-rozmawiamy-z-23-letnim-wroclawianinem.html"
     },
     {
+      "date": "2023-05-14",
+      "where": "Cambridge Radio",
+      "kind": "Interview",
+      "what": "Polish Waves with Sebastian Lesniewski",
+      "url": "https://cambridge.radio/polish-waves-14-05-2023/"
+    },
+    {
       "date": "2023-04-21",
       "where": "St. Gallen Symposium",
       "kind": "Essay",
@@ -319,6 +354,20 @@
       "kind": "Talk",
       "what": "The Theatre of Spin Glass",
       "url": "https://www.nottingham.ac.uk/conference/fac-sci/society-for-natural-sciences-student-conference/programme/programme.aspx"
+    },
+    {
+      "date": "2021-03",
+      "where": "TEDxBloomsbury, London",
+      "kind": "Talk",
+      "what": "The science of resilience doesn’t mean resilience in science",
+      "url": "https://www.ted.com/talks/marcel_mordarski_the_science_of_resilience_doesn_t_mean_resilience_in_science"
+    },
+    {
+      "date": "2021-01-29",
+      "where": "University Physics Competition",
+      "kind": "Silver medal",
+      "what": "Quadcopter Stability in Wind, with Lau Pak To and Louis Sharma",
+      "url": "https://www.ucl.ac.uk/mathematical-physical-sciences/news/2021/jan/ucl-natural-sciences-students-win-silver-medal-2020-university-physics-competition"
     }
   ],
   "people": {
