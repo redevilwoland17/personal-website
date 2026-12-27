@@ -53,6 +53,12 @@
       "what": "Leader of Tomorrow",
       "url": "https://symposium.org/community/young-community/55-sgs-lot/"
     },
+    "usra": {
+      "label": "USRA UK",
+      "what": "Universities Space Research Association",
+      "url": "https://usra-uk-website.pages.dev/",
+      "other": true
+    },
     "presskit": {
       "label": "Press kit",
       "what": "Biographies and portraits",
@@ -61,7 +67,7 @@
   },
   "pillars": {
     "research": {
-      "title": "01. Research",
+      "title": "Research",
       "cards": [
         "scholar",
         "imperial",
@@ -72,7 +78,7 @@
       ]
     },
     "venture": {
-      "title": "02. Venture Capital",
+      "title": "Venture Capital",
       "line": "Building a deep tech start-up?",
       "button": "Get in touch",
       "cards": [
@@ -80,13 +86,14 @@
       ]
     },
     "diplomacy": {
-      "title": "03. Scientific Diplomacy",
+      "title": "Scientific Diplomacy",
       "cards": [
-        "stgallen"
+        "stgallen",
+        "usra"
       ]
     },
     "talks": {
-      "title": "04. Talks and Press",
+      "title": "Talks and Press",
       "cards": [
         "presskit"
       ]
@@ -123,13 +130,13 @@
       "title": "What It Costs Quantum Observers to Disagree",
       "venue": "arXiv, 2026",
       "url": "https://arxiv.org/abs/2612.39952",
-      "figure": "labs"
+      "figure": "friends"
     },
     {
       "title": "Quantum Switch on Graph States and Pauli Operations: the Cryptographic Role of Indefinite Causal Order",
       "venue": "New Journal of Physics, 2026",
       "url": "https://doi.org/10.1088/1367-2630/aec981",
-      "figure": "icosian"
+      "figure": "orders"
     },
     {
       "title": "Sparsity for Free: A Budget-Induced Equilibrium in Joint Topology–Parameter Search",
@@ -223,6 +230,13 @@
       "picture": "talk-icfo.webp"
     },
     {
+      "date": "2026-12-26",
+      "where": "Quantum Zeitgeist",
+      "kind": "Article",
+      "what": "Quantum information loss sets cost for shared belief between observers",
+      "url": "https://quantumzeitgeist.com/quantum-information-loss-shared-belief-disagreement-criteria/"
+    },
+    {
       "date": "2026-12-08",
       "where": "NeurIPS, Sydney",
       "kind": "Poster",
@@ -235,6 +249,13 @@
       "kind": "Panel",
       "what": "The future of quantum in finance",
       "url": "https://ukfin.network/ukfin-annual-research-showcase-2026/"
+    },
+    {
+      "date": "2026-10-04",
+      "where": "Quantum Zeitgeist",
+      "kind": "Article",
+      "what": "Researchers boost eavesdropping success to 0.348 with learnt attacks",
+      "url": "https://quantumzeitgeist.com/quantum-key-distribution-learnt-attack-eavesdropping-success/"
     },
     {
       "date": "2026-08-24",
