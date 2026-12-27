@@ -1,6 +1,6 @@
 # mordar.ski
 
-`content/site.json` holds the words. Push to `main` and Vercel rebuilds https://mordar.ski/ (free Hobby plan, no dependencies, settings in `vercel.json`).
+`content/site.json` holds the words. Push to `main` and Vercel rebuilds https://mordar.ski/ (free Hobby plan, no dependencies, settings in `vercel.json`). The domain is at Porkbun, which also forwards https://marcel.mordar.ski/ here, page by page (URL forwarding).
 
 - New papers arrive by themselves from arXiv and Crossref. To add a talk, an article or a post, open https://mordar.ski/add/ and paste the link; it asks for Marcel's private link once on each device. His phone numbers and email addresses are on his private page, https://mordar.ski/me/.
 - His page at Imperial (https://www.doc.ic.ac.uk/~mm5925/) takes its words from this site by itself.

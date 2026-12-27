@@ -5,7 +5,7 @@ Marcel Mordarski's site: one sheet of paper and one pen. A portrait made of shor
 ## Rules
 - British English everywhere: copy, comments, documentation.
 - Clean before clever. Flat ground, one typeface, black and white, and red for the one thing that stands out. No glow, no gradients, no landscapes, nothing mystical.
-- Very little text. No captions, read-outs or explanations on the drawings. A section gets a title, its links and at most one line that asks the visitor to do something.
+- Very little text. No captions, read-outs or explanations on the drawings. A section gets a title (no numbers in front), its links and at most one line that asks the visitor to do something.
 - Every drawing is something a physicist or an investor would draw, and is correct: standard notation, real models or real data, noted in the code. No stock quantum imagery (atoms, cats, Bloch spheres, chandeliers) and no quotations of Dalí. The only nod to him is the double image: a portrait from afar, nothing but strokes up close.
 - Nothing that needs regular care: no diary, no "where I am". New papers arrive by themselves; a talk, an article or a post is a link he puts into his own form (mordar.ski/add) or shares to it from another app on his phone.
 - LinkedIn belongs to the title page, not to venture capital. The venture section holds the Creator Fund profile and the invitation to founders, nothing else.
@@ -17,7 +17,7 @@ Marcel Mordarski's site: one sheet of paper and one pen. A portrait made of shor
 ## Where things are
 - `content/site.json`: every fact, link and biography. Change words here and nowhere else. A profile with `"url": null` stays hidden; `"other": true` marks somebody else's page, which is linked but not claimed as his.
 - `build.mjs`: turns it into `dist/` (`node build.mjs`) or a private preview in `preview/` (`--preview`).
-- `src/strokes.js`: the pen (raw WebGL2), the portrait and all figures. `src/portrait.js`: the portrait's tones, written by `src/portrait.py`. `src/site.js`: which drawing is shown, scroll and pointer. `src/news.js`: talks and press, shared by the build and the page. `src/exchange.js`: the contact form. `src/me.js`: his private page (who gets which number and address, the QR code, his details). `src/add.js`: his form for section 04, at `/me/add/`; `/add/` leads there. Both know him by the key in his private link, kept in the browser. `src/imperial.js`: the page below. `src/style.css`: all styles. `src/sw.js`: offline.
+- `src/strokes.js`: the pen (raw WebGL2), the portrait and all figures. `src/portrait.js`: the portrait's tones, written by `src/portrait.py`. `src/site.js`: which drawing is shown, scroll and pointer. `src/news.js`: talks and press, shared by the build and the page. `src/exchange.js`: the contact form. `src/me.js`: his private page (who gets which number and address, the QR code, his details). `src/add.js`: his form for talks and press, at `/me/add/`; `/add/` leads there. Both know him by the key in his private link, kept in the browser. `src/imperial.js`: the page below. `src/style.css`: all styles. `src/sw.js`: offline.
 - https://www.doc.ic.ac.uk/~mm5925/ is his page on the Department's server: a copy of `dist/imperial/index.html`, one file with everything in it, in `~/public_html` on the DoC machines. On every visit it takes its words from `imperial/words.html` on this site and new papers from the script, so a change here shows there. Its styles and drawings are its own: use only classes in the words that it already has, or ask him to sign in and put a new copy there (from a lab machine such as oak07, reached through Imperial's virtual desktop: `curl -fsSL https://mordar.ski/imperial/ -o ~/public_html/index.html`). The Department's rules: a link back to its home page, nothing political, nothing commercial.
 - `/llms.txt` and the `.md` pages are for AI agents, which look for them by themselves; people are not sent there.
 - `backend/Code.gs`: the Google Apps Script behind the form and the approvals. `node backend/test.mjs` tests it; `node backend/dev.mjs` runs the whole site at localhost:8200 with stand-ins for Google.
@@ -25,8 +25,8 @@ Marcel Mordarski's site: one sheet of paper and one pen. A portrait made of shor
 ## The drawings
 - Portrait: each stroke is a BB84 pulse in one of its four polarisations, drawn by lot; its weight carries the tone. The pointer is the eavesdropper: it guesses a basis for every pulse it touches, half the guesses turn the pulse by 45 degrees, and half of those are errors, in red.
 - Research, one figure per paper (`figure` in `site.json`, scroll or point at a title). A paper without one, such as a new arrival, gets `pulses`.
-  - `labs` a laboratory inside a laboratory
-  - `icosian` a Hamiltonian cycle on the graph of the dodecahedron (a click gives another)
+  - `friends` the four agents of Frauchiger and Renner: two friends in closed laboratories (they read along +), two observers outside who measure a laboratory whole (along ×). The first friend's certainty is handed on outwards; the second friend's own reading takes half of it (red), the later hand-overs nothing. The pointer turns that reading: the loss is sin²(2γ)/2
+  - `orders` the quantum switch: the control's horizontal part meets A (a flip on every vertex) before B (a controlled-Z on every edge of a cycle), its vertical part B before A; they join at 45 degrees for an even cycle and at -45 degrees, in red, for an odd one. A click changes the cycle by one vertex; the pointer on an arm at the left finds out the order, and the answer becomes random
   - `prune` a dense network whose parts are tried one by one until its density settles near 0.09 (a click starts again)
   - `rounds` key rounds and position checks in space and time, where a prover in the wrong place answers late
   - `attack` the copying network of Bužek, Braunstein, Hillery and Bruß
@@ -48,7 +48,7 @@ Marcel Mordarski's site: one sheet of paper and one pen. A portrait made of shor
 ## Pictures
 - `static/portrait-cut.webp`: the cut-out photograph in grey, the source of the portrait and its stand-in. After changing it, run `python3 src/portrait.py`.
 - `static/card-photo.jpg` (inside the contact card, keep under 10 kB), `static/portrait-night.jpg` and `static/portrait-stage.jpg` (press downloads, listed under `press` in `site.json`), `static/og.jpg` (link preview, 1200 by 630). The face is never retouched; only the background was replaced.
-- `static/icon.svg`: an M made of four strokes, one of them red. An icon has to be original: no characters from films, comics or other artists' pictures, however they are recoloured. The PNG icons and `favicon.ico` come from it. Browsers keep an icon for as long as its address stays the same: after changing it, change `ICON` in `build.mjs`.
+- `static/icon.svg`: his portrait in 32 by 32 strokes, made from `src/portrait.js` (his choice, 27 December 2026); in a browser tab the dark strokes grow. An icon has to be original: no characters from films, comics or other artists' pictures, however they are recoloured. The PNG icons and `favicon.ico` come from it. Browsers keep an icon for as long as its address stays the same: after changing it, change `ICON` in `build.mjs`.
 - `static/talk-*.webp`: a picture of the page behind a talk (800 by 450), shown in grey beside the talk that comes first. Optional.
 
 ## Data

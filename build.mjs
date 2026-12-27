@@ -5,7 +5,7 @@ import { readFileSync, writeFileSync, mkdirSync, cpSync, rmSync, existsSync } fr
 import { createHash } from 'node:crypto';
 import { esc, brief, news } from './src/news.js';
 const PREVIEW = process.argv.includes('--preview'), OUT = PREVIEW ? 'preview' : 'dist', S = JSON.parse(readFileSync('content/site.json', 'utf8')), V = PREVIEW ? '' : '?' + Date.now().toString(36);
-const ICON = PREVIEW ? '' : '?m'; // change this when the icon changes: browsers keep an icon for as long as its address stays the same
+const ICON = PREVIEW ? '' : '?p'; // change this when the icon changes: browsers keep an icon for as long as its address stays the same
 rmSync(OUT, { recursive: true, force: true }); mkdirSync(OUT, { recursive: true });
 const put = (p, t) => { const f = `${OUT}/${p}`; mkdirSync(f.slice(0, f.lastIndexOf('/')), { recursive: true }); writeFileSync(f, t); };
 // links: absolute on the domain, relative in a preview
@@ -126,13 +126,13 @@ put('press/index.html', page({ title: `Press, ${S.name}`, desc: `Biographies, to
 <section class="bio"><h2>Topics</h2><ul>${S.topics.map(t => `<li>${esc(t)}</li>`).join('')}</ul></section>
 <section class="bio"><h2>Portraits</h2><ul class="shots">${S.press.map(p => `<li><a href="${link(p.file, 1)}" download><img src="${link(p.file, 1)}" alt="${esc(S.name)}, ${esc(p.label.toLowerCase())}" loading="lazy" width="400" height="400"><span>${esc(p.label)}</span></a></li>`).join('')}</ul></section></main>` }));
 
-// ---- me: the QR for his own phone, and the form for section 04 -------------------------------------------------------------
+// ---- me: the QR for his own phone, and the form for talks and press -------------------------------------------------------------
 const private_ = '<link rel="manifest" href="/me/manifest.webmanifest">\n';
 if (!PREVIEW) {
   put('me/index.html', page({ title: 'My QR', desc: 'Private.', path: 'me/', depth: 1, cls: 'me dark', robots: 'noindex', data, head: private_, scripts: `<script type="module" src="/me.js${V}"></script>`,
     body: `<main><h1 class="vh">My QR code</h1><div id="qr" role="img" aria-label="QR code"></div><p id="hint"></p><label>Where are we?<input id="met" placeholder="QCrypt 2027" maxlength="60" autocomplete="off"></label></main>` }));
   put('me/add/index.html', page({ title: 'Add a link', desc: 'Private.', path: 'me/add/', depth: 2, cls: 'me add dark', robots: 'noindex', data: { ...data, talks: S.talks.map(({ picture, ...t }) => t) }, head: private_, scripts: `<script type="module" src="/add.js${V}"></script>`,
-    body: `<main><h1>${esc(P.talks.title.replace(/^\d+\. /, ''))}</h1>
+    body: `<main><h1>${esc(P.talks.title)}</h1>
 <form id="add" novalidate>
 <label>Link<input name="url" type="url" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="https://"></label>
 <button class="go" id="next">Next</button>
