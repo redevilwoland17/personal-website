@@ -165,10 +165,15 @@ const words = `<div id="words">
 <ul class="papers" id="papers">${S.papers.map(p => `<li><a href="${esc(p.url)}" rel="noopener">${esc(brief(p.title))}</a><small>${esc(p.venue)}</small></li>`).join('')}</ul>
 ${cards(['scholar', 'orcid', 'arxiv', 'github', 'linkedin'])}
 </div>`;
-const main = `<main>
-<div class="sheet">${photo(S.portrait, data.site + S.portrait, 'Portrait of ' + S.name)}<canvas aria-hidden="true"></canvas></div>
+const portrait = photo(S.portrait, data.site + S.portrait, 'Portrait of ' + S.name), main = `<main>
+<div class="sheet">${portrait}<canvas aria-hidden="true"></canvas></div>
 ${words}
 </main>`, state = createHash('sha256').update(css + main).digest('hex').slice(0, 12);
+// The copy that is there dates from 27 December 2026 and is an older one: it cannot take a script from here, only words, which it puts in the place of its own. So they bring the styles
+// along, and in these the photograph is a background, since the canvas of that copy knows the former portrait only; it waits out of sight. Once a newer copy is there, this file can go.
+if (!PREVIEW) put('imperial/words.html', words.replace('>', `><style>${css.replace(/@font-face \{[^}]*\}\n?/, '').replaceAll('.sheet img', '.sheet::before')}
+.sheet::before { content: ''; --r: ${portrait.match(/--r:([\d.]+)/)[1]}; aspect-ratio: var(--r); background: url(${data.site}${S.portrait}) 0 0 / 100% 100%; }
+.sheet canvas, .sheet img { position: fixed; inset: -9999px auto auto 0; width: 8px; height: 8px; padding: 0; }</style>`) + '\n');
 if (!PREVIEW) put('imperial/page.js', ['portrait', 'strokes', 'news', 'imperial'].map(f => readFileSync(`src/${f}.js`, 'utf8').replace(/^import .*$/gm, '').replace(/^export (?=const|function)/gm, '').replace(/^const NIGHT = .*$/m, 'const NIGHT = DAY;')).join('\n').replace('__V__', state));
 if (!PREVIEW) put('imperial/index.html', `<!doctype html>
 <html lang="en-GB" class="imperial" data-v="${state}">
