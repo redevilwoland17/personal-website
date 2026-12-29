@@ -5,6 +5,7 @@
   "buildCommand": "node backend/test.mjs && node build.mjs",
   "outputDirectory": "dist",
   "trailingSlash": true,
+  "rewrites": [{ "source": "/card/Marcel-Mordarski.vcf", "destination": "/api/card" }],
   "headers": [
     { "source": "/((?!imperial/).*)", "headers": [
       { "key": "Content-Security-Policy", "value": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" },

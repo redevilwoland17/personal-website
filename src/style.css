@@ -22,13 +22,14 @@ small { display: block; font-size: .94rem; opacity: .8; font-weight: 400; }
 .bar nav a:not(.cta):hover { text-decoration: underline; }
 .go, .act, .bar .cta { display: inline-block; border: 1px solid var(--ink); background: none; padding: 12px 22px; min-height: 48px; line-height: 22px; font-weight: 500; text-decoration: none; text-align: center; }
 .bar .cta { padding: 9px 18px; min-height: 0; } .go { background: var(--ink); color: var(--paper); }
-.go:hover, .act:hover, .bar .cta:hover { background: var(--red); border-color: var(--red); color: #fff; } .go:disabled { opacity: .5; cursor: default; }
+@media (hover: hover) { .go:hover, .act:hover, .bar .cta:hover { background: var(--red); border-color: var(--red); color: #fff; } } .go:disabled { opacity: .5; cursor: default; }
 
 /* the sheet stays in view: on the first page his portrait at the left and his name at the right, then the words at the left and their drawings at the right */
 section { position: relative; }
 .sheet { position: sticky; top: 0; height: 100svh; margin-bottom: -100svh; pointer-events: none; }
-.sheet canvas, .sheet img { position: absolute; left: 0; bottom: 0; width: 100%; height: 100%; } .sheet img { width: 56vw; height: calc(100% - var(--bar)); object-fit: contain; object-position: 0 100%; filter: grayscale(1) contrast(1.1); } .dark .sheet img { left: auto; right: var(--g); width: 50vw; object-position: 100% 100%; }
-.paper:has(.sheet img) .sheet { position: relative; } /* without a drawing his photograph scrolls away */
+.sheet { container-type: size; } .sheet canvas, .sheet img { position: absolute; left: 0; bottom: 0; } .sheet canvas { width: 100%; height: 100%; } .plain { display: none; }
+.sheet img { width: min(60cqw, (100cqh - 82px) * var(--r)); height: auto; filter: grayscale(1) contrast(1.06); } .dark .sheet img { left: auto; right: var(--g); width: min(52cqw, (100cqh - 82px) * var(--r)); filter: grayscale(1) contrast(1.04) brightness(1.13); } /* the strokes take their place from the photograph; --r is its width over its height */
+.paper:has(.plain) .sheet { position: relative; } /* without a drawing his photograph scrolls away */
 .stage { position: sticky; top: 0; z-index: 1; min-height: 100svh; width: min(44vw, 45rem); padding: calc(var(--bar) + 4.4svh) 0 clamp(20px, 5svh, 56px) var(--g); display: grid; grid-template-rows: auto 1fr auto; gap: clamp(12px, 3.4svh, 34px); }
 #hero { height: 150svh; } #hero .stage { position: relative; grid-template-rows: 1fr; align-items: center; width: auto; margin-left: min(56vw, 104svh); padding: var(--bar) var(--g) 0 0; } #venture { height: 170svh; } #diplomacy { height: 230svh; }
 .long .stage { position: relative; display: block; width: min(41.5vw, 45rem); padding-bottom: 20svh; } .long .cards { margin-top: 7svh; }
@@ -76,21 +77,21 @@ footer { align-self: end; display: grid; gap: 22px; padding-top: 14px; } footer 
 @media (max-width: 900px) {
   :root { --bar: 60px; --tall: 46svh; --band: clamp(150px, 28svh, 236px); font-size: 16px; } .home .bar nav a:not(.cta) { display: none; }
   .mark { font-size: clamp(.9rem, 4.6vw, 1.25rem); white-space: nowrap; } .bar .cta { padding: 8px clamp(10px, 3.4vw, 18px); white-space: nowrap; }
-  .sheet { height: var(--tall); top: calc(var(--band) - var(--tall)); margin: 0; background: var(--paper); z-index: 2; } .sheet img { width: 100%; height: 100%; } .paper .sheet::after { content: ''; position: absolute; inset: auto 0 0; height: 1px; background: var(--ink); opacity: calc(var(--pin, 0) * .25); }
+  .sheet { height: var(--tall); top: calc(var(--band) - var(--tall)); margin: 0; background: var(--paper); z-index: 2; } .sheet img { width: min(100cqw, (100cqh - 62px) * var(--r)); } .paper .sheet::after { content: ''; position: absolute; inset: auto 0 0; height: 1px; background: var(--ink); opacity: calc(var(--pin, 0) * .25); }
   .stage, #hero .stage, .long .stage { position: relative; z-index: auto; display: block; width: auto; min-height: 0; margin: 0; padding: 0 var(--g) 72px; } #hero, #venture, #diplomacy { height: auto; } #hero .stage { padding-top: 18px; }
   .paper h2, .long h2 { position: sticky; z-index: 3; top: calc(var(--bar) + 14px); width: min(58vw, 22rem); height: calc(var(--band) - var(--bar) - 14px); margin-bottom: 20px; font-size: clamp(1.5rem, 7.8vw, 2.3rem); line-height: 1; } .paper h2::before { display: none; } .paper section { scroll-margin-top: calc(var(--bar) + 14px); } .paper a, .paper button { scroll-margin-top: calc(var(--band) + 16px); }
   h1 { font-size: min(15.4vw, 9.4svh); } .roles { margin: .9em 0 1em; }
   .papers { margin: 0; gap: 26px; } .papers li { padding-left: 36px; } .papers li::before { width: 22px; height: 2px; } .papers a { font-size: 1.2rem; line-height: 1.2; } .papers small { font-size: .94rem; margin-top: 3px; }
   .cards, .long .cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 18px; margin-top: 40px; }
   .next { gap: 14px 20px; margin: 0 0 30px; } .talks li { display: block; padding: 10px 0 11px; } .talks small { text-align: left; }
-  #contact .sheet { position: absolute; inset: 0 0 auto auto; width: 62%; height: 250px; background: none; z-index: 0; } .dark .sheet img { right: 0; width: 100%; object-fit: cover; object-position: 50% 0; padding-top: 62px; } #contact .stage { min-height: 0; padding: 0 var(--g) 40px; } #contact h2 { display: flex; align-items: end; width: min(44vw, 16rem); height: 238px; margin-bottom: 24px; font-size: clamp(1.7rem, 8.6vw, 2.6rem); line-height: 1; } footer { margin-top: 34px; }
+  #contact .sheet { position: absolute; inset: 0 0 auto auto; width: 62%; height: 250px; background: none; z-index: 0; overflow: hidden; } .dark .sheet img { left: 0; right: auto; top: 62px; bottom: auto; width: 99cqw; } #contact .stage { min-height: 0; padding: 0 var(--g) 40px; } #contact h2 { display: flex; align-items: end; width: min(44vw, 16rem); height: 238px; margin-bottom: 24px; font-size: clamp(1.7rem, 8.6vw, 2.6rem); line-height: 1; } footer { margin-top: 34px; }
 }
 @media (max-width: 500px) { .next { grid-template-columns: 1fr; } }
-@media (max-width: 900px) { .paper:has(.sheet img) .sheet { top: 0; } .paper:has(.sheet img) h2 { position: static; height: auto; margin-bottom: 24px; } }
+@media (max-width: 900px) { .paper:has(.plain) .sheet { top: 0; } .paper:has(.plain) h2 { position: static; height: auto; margin-bottom: 24px; } }
 
 /* card */
 .card { --g: 22px; } .card body { overflow: hidden; } .card main { height: 100svh; max-width: 480px; margin: auto; display: grid; grid-template-rows: 1fr auto; }
-.card .sheet { position: relative; top: 0; height: auto; margin: 0; } .card .sheet img { width: 100%; height: 100%; }
+.card .sheet { position: relative; top: 0; height: auto; margin: 0; } .card .sheet img { width: min(100cqw, (100cqh - 16px) * var(--r)); }
 .who { padding: 18px var(--g) calc(env(safe-area-inset-bottom) + 22px); } .who h1 { font-size: clamp(2.5rem, 12vw, 3.5rem); } .who .roles { font-size: clamp(.9rem, 4.3vw, 1.16rem); margin: 10px 0 2px; } .who .cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 18px; margin: 18px 0; } .who .go { width: 100%; }
 dialog { border: 0; width: 100%; max-width: 480px; margin: auto auto 0; padding: 26px 22px calc(env(safe-area-inset-bottom) + 24px); max-height: 94svh; overflow: auto; } dialog::backdrop { background: rgb(243 243 241 / .72); }
 dialog h2 { font-size: 2.2rem; margin-bottom: 22px; } .close { float: right; background: none; border: 0; text-decoration: underline; min-height: 44px; padding: 0 4px; } dialog .go, dialog .done .act { width: 100%; margin-right: 0; }
@@ -107,7 +108,8 @@ dialog h2 { font-size: 2.2rem; margin-bottom: 22px; } .close { float: right; bac
 .mine li { display: grid; grid-template-columns: 1fr auto; gap: 2px 14px; align-items: baseline; padding: 11px 0; border-top: 1px solid rgb(243 243 241 / .3); line-height: 1.3; } .mine a { font-weight: 500; text-decoration: none; } .mine small { grid-row: 2; } .mine span { grid-row: 1 / 3; grid-column: 2; align-self: center; display: flex; gap: 4px; } .mine button, .me.add .fine button { background: none; border: 0; padding: 0 6px; min-height: 44px; text-decoration: underline; text-underline-offset: .22em; font-size: 1rem; }
 @media (min-width: 901px) { .me { --col: 480px; } }
 /* his page at Imperial, one file on the Department's server (build.mjs) */
+.imperial .sheet img { width: min(min(54vw, 104svh) - 24px, (100cqh - 60px) * var(--r)); }
 .imperial #words { position: relative; z-index: 1; width: auto; max-width: 52rem; margin-left: min(54vw, 104svh); padding: 0 var(--g) 14svh 0; } .imperial header { min-height: 100svh; display: grid; align-content: center; } .imperial header p:last-child { display: flex; flex-wrap: wrap; gap: 12px; }
 .imperial #words > p { max-width: 62ch; } .imperial h2 { margin: 12svh 0 0; } .imperial .papers { margin-top: 5svh; gap: clamp(22px, 3.6svh, 40px); } .imperial .papers li { opacity: 1; } .imperial .cards { margin-top: 10svh; }
-@media (max-width: 900px) { .imperial .sheet { position: relative; top: 0; border-bottom: 1px solid rgb(17 18 20 / .25); } .imperial #words { margin: 0; padding: 26px var(--g) 64px; } .imperial header { display: block; min-height: 0; margin-bottom: 34px; } .imperial h2 { margin-top: 48px; } .imperial .papers { margin-top: 26px; } .imperial .cards { margin-top: 44px; } }
+@media (max-width: 900px) { .imperial .sheet { position: relative; top: 0; border-bottom: 1px solid rgb(17 18 20 / .25); } .imperial .sheet img { width: min(100cqw, (100cqh - 16px) * var(--r)); } .imperial #words { margin: 0; padding: 26px var(--g) 64px; } .imperial header { display: block; min-height: 0; margin-bottom: 34px; } .imperial h2 { margin-top: 48px; } .imperial .papers { margin-top: 26px; } .imperial .cards { margin-top: 44px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } :root { scroll-behavior: auto; } }

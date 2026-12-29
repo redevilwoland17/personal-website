@@ -4,7 +4,6 @@
 import { readFileSync, writeFileSync, mkdirSync, cpSync, rmSync, existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { esc, brief, news } from './src/news.js';
-import { DAY } from './src/portrait.js';
 const PREVIEW = process.argv.includes('--preview'), OUT = PREVIEW ? 'preview' : 'dist', S = JSON.parse(readFileSync('content/site.json', 'utf8')), V = PREVIEW ? '' : '?' + Date.now().toString(36);
 const ICON = PREVIEW ? '' : '?p3'; // change this when the icon changes: browsers, phones above all, keep an icon for as long as its address stays the same
 rmSync(OUT, { recursive: true, force: true }); mkdirSync(OUT, { recursive: true });
@@ -41,8 +40,9 @@ ${data ? `<script type="application/json" id="data">${JSON.stringify(data).repla
 `;
 const PREVIEW_NOTE = { '': 'A personal website on one sheet of paper: a portrait drawn in thousands of short strokes at four angles, which rearrange themselves into a figure for each paper, a fund, and bridges between two shores as you scroll; then a contact exchange. Move the cursor over the drawings, click the fund, tap the bridges.', 'card/': 'A mobile business card with a portrait in short strokes and a contact exchange button.', 'press/': 'A press page with short and long biographies to copy, topics and portraits.', 'me/': 'A private page that shows a changing QR code for swapping contacts face to face.' };
 
-// the drawings: one canvas that stays in view; his photograph stands in where there is no script or no WebGL
-const sheet = (id, depth, label, file = S.portrait) => `<div class="sheet"><canvas id="${id}"${label ? ` role="img" aria-label="${esc(label)}"` : ' aria-hidden="true"'}></canvas><noscript><img src="${link(file, depth)}" alt="${label ? esc(label) : ''}"></noscript></div>`;
+// the drawings: one canvas that stays in view, over his photograph. The photograph is the first thing to see, and all there is without a script or without WebGL
+const photo = (file, src, label) => { const b = readFileSync('static/' + file), [w, h] = [24, 27].map(i => b.readUIntLE(i, 3) + 1); return `<img src="${esc(src)}" alt="${label ? esc(label) : ''}" width="${w}" height="${h}" style="--r:${(w / h).toFixed(4)}" ${label ? 'fetchpriority="high"' : 'loading="lazy"'}>`; };
+const sheet = (id, depth, label, file = S.portrait) => `<div class="sheet">${photo(file, link(file, depth), label)}<canvas id="${id}" aria-hidden="true"></canvas><noscript><i class="plain"></i></noscript></div>`;
 const form = where => `<form id="form" class="form" novalidate>
 <p class="context" id="context" hidden></p>
 <div class="fields">
@@ -58,7 +58,7 @@ const form = where => `<form id="form" class="form" novalidate>
 <button class="go" id="send">Exchange contact</button>
 <p class="fine" id="say" role="status">Only name and email are needed. Your details go to Marcel and nobody else.</p>
 </form>
-<div class="done" id="done" hidden tabindex="-1"><h3 id="done-title">Sent</h3><p id="done-text"></p><button class="again" id="again" hidden>Start again</button><button class="go" id="save" hidden>Save contact (.vcf)</button><a class="act" id="link" href="${esc(S.profiles.linkedin.url)}" rel="noopener" hidden>Connect on LinkedIn</a></div>
+<div class="done" id="done" hidden tabindex="-1"><h3 id="done-title">Sent</h3><p id="done-text"></p><button class="again" id="again" hidden>Start again</button><a class="go" id="save" hidden>Save contact (.vcf)</a><button class="act" id="share" hidden>Share the card</button><a class="act" id="link" href="${esc(S.profiles.linkedin.url)}" rel="noopener" hidden>Connect on LinkedIn</a></div>
 ${PREVIEW ? `<aside class="inbox" id="inbox" hidden><p>Preview only: this is what reaches you by email.</p><b id="inbox-who"></b><p id="inbox-what"></p><div><button id="yes">Approve and sync</button><button id="no">Decline</button></div></aside>` : ''}`;
 
 const P = S.pillars, data = { site: process.env.SITE || S.url, api: process.env.API || S.api, preview: PREVIEW, photo: S.portrait, photo2: S.portraitContact, linkedin: S.profiles.linkedin.url }, home = { ...data, talks: S.talks };
@@ -152,10 +152,9 @@ if (!PREVIEW) {
 }
 
 // ---- his page at Imperial ----------------------------------------------------------------------------------------------------
-// One file with everything in it. The Department's server holds a copy (~/public_html/index.html); the copy takes its words from imperial/words.html and its portrait from imperial/portrait.json on every visit.
-// Its styles and drawings are its own, so use only classes in the words that style.css had on 27 December 2026, or put a new copy there.
+// The Department's server holds a copy of imperial/index.html (~/public_html/index.html): his words, his photograph and all styles in one file. The copy reads imperial/page.js
+// from this site on every visit, and that script puts the page as it is here in the place of an older one. So a change here shows there, and no new copy is ever needed.
 const people = Object.entries(S.people).reduce((t, [n, u]) => t.replace(esc(n), `<a href="${esc(u)}" rel="noopener">${esc(n)}</a>`), esc(S.bios[1].text));
-const inline = ['portrait', 'strokes', 'news', 'imperial'].map(f => readFileSync(`src/${f}.js`, 'utf8').replace(/^import .*$/gm, '').replace(/^export (?=const|function)/gm, '').replace(/^const NIGHT = .*$/m, 'const NIGHT = DAY;')).join('\n'), sha = createHash('sha256').update(inline).digest('base64');
 const css = readFileSync('src/style.css', 'utf8').replace('fonts/jost.woff2', `data:font/woff2;base64,${readFileSync('src/fonts/jost.woff2').toString('base64')}`);
 const words = `<div id="words">
 <header><h1>${S.name.split(' ').map(esc).join('<br>')}</h1>
@@ -166,13 +165,17 @@ const words = `<div id="words">
 <ul class="papers" id="papers">${S.papers.map(p => `<li><a href="${esc(p.url)}" rel="noopener">${esc(brief(p.title))}</a><small>${esc(p.venue)}</small></li>`).join('')}</ul>
 ${cards(['scholar', 'orcid', 'arxiv', 'github', 'linkedin'])}
 </div>`;
-if (!PREVIEW) { put('imperial/words.html', words + '\n'); put('imperial/portrait.json', JSON.stringify(DAY)); }
+const main = `<main>
+<div class="sheet">${photo(S.portrait, data.site + S.portrait, 'Portrait of ' + S.name)}<canvas aria-hidden="true"></canvas></div>
+${words}
+</main>`, state = createHash('sha256').update(css + main).digest('hex').slice(0, 12);
+if (!PREVIEW) put('imperial/page.js', ['portrait', 'strokes', 'news', 'imperial'].map(f => readFileSync(`src/${f}.js`, 'utf8').replace(/^import .*$/gm, '').replace(/^export (?=const|function)/gm, '').replace(/^const NIGHT = .*$/m, 'const NIGHT = DAY;')).join('\n').replace('__V__', state));
 if (!PREVIEW) put('imperial/index.html', `<!doctype html>
-<html lang="en-GB" class="imperial">
+<html lang="en-GB" class="imperial" data-v="${state}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-${sha}'; style-src 'unsafe-inline'; font-src data:; img-src data: ${S.url}; connect-src ${data.site} https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src ${data.site}imperial/; style-src 'unsafe-inline'; font-src data:; img-src data: ${data.site}; connect-src ${data.site} https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
 <title>${esc(S.name)}, Imperial College London</title>
 <meta name="description" content="${esc(S.bios[0].text)}">
 <meta name="theme-color" content="#f3f3f1">
@@ -183,12 +186,9 @@ if (!PREVIEW) put('imperial/index.html', `<!doctype html>
 <style>${css}</style>
 </head>
 <body>
-<main>
-<div class="sheet"><canvas role="img" aria-label="Portrait of ${esc(S.name)}"></canvas><noscript><img src="${S.url}${S.portrait}" alt="Portrait of ${esc(S.name)}"></noscript></div>
-${words}
-</main>
-<script type="application/json" id="data">${JSON.stringify({ site: data.site, api: data.api, photo: S.portrait })}</script>
-<script type="module">${inline}</script>
+${main}
+<script type="application/json" id="data">${JSON.stringify({ api: data.api })}</script>
+<script type="module" src="${data.site}imperial/page.js" crossorigin></script>
 </body>
 </html>
 `);

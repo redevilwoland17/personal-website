@@ -1,6 +1,7 @@
 // strokes.js: every drawing on paper is made of the same short strokes. Raw WebGL2, no libraries.
 //
-// The portrait: each stroke is one BB84 pulse in one of its four polarisations, at random; its weight carries the tone.
+// The portrait is a photograph, an ordinary picture under the canvas, until somebody touches it: where the pointer moves it breaks up into
+// strokes, and it closes again behind it. Each stroke is one BB84 pulse in one of its four polarisations, at random; its weight carries the tone.
 // Whoever listens in (the pointer) guesses a basis for every pulse it touches: half the guesses are wrong and turn the
 // pulse by 45 degrees, half of those give the wrong bit later, so one touched pulse in four turns red.
 //
@@ -18,19 +19,19 @@ const VERT = `#version 300 es
 layout(location=0) in vec2 q; layout(location=1) in vec4 s; layout(location=2) in vec3 k; uniform vec3 res; out vec2 l; flat out vec3 h; flat out float red;
 void main() { vec2 v = s.zw * res.z; float L = length(v), w = k.x * res.z; vec2 u = L > 1e-4 ? v / L : vec2(1, 0); l = q * (vec2(L, w) + 1.); h = vec3(L, w, k.z); red = k.y; vec2 p = (s.xy * res.z + u * l.x + vec2(-u.y, u.x) * l.y) / res.xy; gl_Position = vec4(p.x * 2. - 1., 1. - p.y * 2., 0, 1); }`;
 const FRAG = `#version 300 es
-precision highp float; in vec2 l; flat in vec3 h; flat in float red; uniform vec3 ink, hot; out vec4 o;
+precision highp float; in vec2 l; flat in vec3 h; flat in float red; uniform vec3 ink, hot, paper; out vec4 o;
 vec2 over(vec2 x, vec2 r) { return clamp(min(x + .5, r) - max(x - .5, -r), 0., 1.); } // how much of the pixel the stroke covers, exact for thin ones too
-void main() { float a; if (h.z > .5) a = clamp(.5 - (length(vec2(max(abs(l.x) - max(h.x - h.y, 0.), 0.), l.y)) - h.y), 0., 1.); else { vec2 c = over(l, h.xy); a = c.x * c.y; } o = vec4(mix(ink, hot, red), 1) * a; }`;
+void main() { float a; if (h.z > .5) a = clamp(.5 - (length(vec2(max(abs(l.x) - max(h.x - h.y, 0.), 0.), l.y)) - h.y), 0., 1.); else { vec2 c = over(l, h.xy); a = c.x * c.y; } o = red < 0. ? vec4(paper, 1) * a * -red : vec4(mix(ink, hot, red), 1) * a; }`; // red below zero: the paper itself, which rubs out what lies under the canvas
 export function pencil(canvas, most) {
   const gl = canvas.getContext('webgl2', { alpha: true, antialias: false, powerPreference: 'low-power' }); if (!gl) return null;
   const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(o)); return o; };
-  const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, VERT)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, FRAG)); gl.linkProgram(p); gl.useProgram(p); const u = n => gl.getUniformLocation(p, n), uRes = u('res'), uInk = u('ink'), uHot = u('hot');
+  const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, VERT)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, FRAG)); gl.linkProgram(p); gl.useProgram(p); const u = n => gl.getUniformLocation(p, n), uRes = u('res'), uInk = u('ink'), uHot = u('hot'), uPaper = u('paper');
   const buf = new Float32Array(most * F); gl.bindVertexArray(gl.createVertexArray());
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, buf.byteLength, gl.DYNAMIC_DRAW); for (const [i, n, o] of [[1, 4, 0], [2, 3, 16]]) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, F * 4, o); gl.vertexAttribDivisor(i, 1); }
   gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); const me = { buf, w: 0, h: 0, dpr: 1, most: 2.5, n: 0 };
   me.size = () => { me.w = canvas.clientWidth; me.h = canvas.clientHeight; me.dpr = min(devicePixelRatio || 1, me.most); const W = Math.round(me.w * me.dpr), H = Math.round(me.h * me.dpr); if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; } gl.viewport(0, 0, W, H); gl.uniform3f(uRes, W, H, me.dpr); };
-  me.colours = (ink, hot) => { gl.uniform3fv(uInk, ink); gl.uniform3fv(uHot, hot); };
+  me.colours = (ink, hot, paper) => { gl.uniform3fv(uInk, ink); gl.uniform3fv(uHot, hot); if (paper) gl.uniform3fv(uPaper, paper); };
   me.draw = () => { gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); if (me.n) { gl.bufferSubData(gl.ARRAY_BUFFER, 0, buf, 0, me.n * F); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, me.n); } };
   me.size(); return me;
 }
@@ -39,14 +40,17 @@ export function pencil(canvas, most) {
 const AB = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_', TURN = [0, PI / 2, PI / 4, -PI / 4]; // the states 0 and 1 in the straight basis, + and - in the diagonal one
 export function portrait(night = false) {
   const { cols, rows, data } = night ? NIGHT : DAY, r = dice(84), cell = [], wt = []; for (let j = 0, i = 0; j < rows; j++) for (let x = 0; x < cols; x++, i++) { const w = AB.indexOf(data[i]) / 50; if (w > .02) { cell.push(x, j); wt.push(w); } }
-  const n = wt.length, st = new Uint8Array(n), ang = new Float32Array(n), to = new Float32Array(n), red = new Float32Array(n), hot = new Uint8Array(n), back = new Float32Array(n), at = new Map(); let clock = 0;
-  for (let i = 0; i < n; i++) { st[i] = floor(r() * 4); ang[i] = to[i] = TURN[st[i]]; at.set(cell[2 * i + 1] * cols + cell[2 * i], i); }
+  const n = wt.length, st = new Uint8Array(n), ang = new Float32Array(n), to = new Float32Array(n), red = new Float32Array(n), hot = new Uint8Array(n), back = new Float32Array(n), N = cols * rows, at = new Int32Array(N).fill(-1); let clock = 0;
+  const open = new Float32Array(N), due = new Float32Array(N), till = new Float32Array(N), rag = Float32Array.from({ length: N }, r); // for every cell: 0 is the photograph, 1 the stroke; when it opens, when it closes, and how ragged the edge is
+  for (let i = 0; i < n; i++) { st[i] = floor(r() * 4); ang[i] = to[i] = TURN[st[i]]; at[cell[2 * i + 1] * cols + cell[2 * i]] = i; }
   const aim = (i, a) => { let d = (a - ang[i]) % PI; if (d > PI / 2) d -= PI; if (d < -PI / 2) d += PI; to[i] = ang[i] + d; };
   const send = i => { st[i] = floor(random() * 4); hot[i] = 0; back[i] = 0; aim(i, TURN[st[i]]); };
-  const me = { n, cell, wt, cols, rows, agree: 0,
-    // the eavesdropper passes from one point to another, in cells
-    listen(x0, y0, x1, y1, rad) { const steps = max(1, Math.ceil(hypot(x1 - x0, y1 - y0) / rad)); for (let s = 0; s < steps; s++) { const x = mix(x0, x1, (s + 1) / steps), y = mix(y0, y1, (s + 1) / steps); for (let j = Math.ceil(y - rad); j <= y + rad; j++) for (let k = Math.ceil(x - rad); k <= x + rad; k++) { if ((j - y) ** 2 + (k - x) ** 2 > rad * rad || k < 0 || k >= cols) continue; const i = at.get(j * cols + k); if (i === undefined || back[i] > clock) continue; const guess = random() < .5 ? 0 : 1; back[i] = clock + .7 + random() * 1.1; if (guess === st[i] >> 1) continue; st[i] = guess * 2 + (random() < .5 ? 0 : 1); hot[i] = random() < .5 ? 1 : 0; aim(i, TURN[st[i]]); } } },
-    step(dt) { clock += dt; const k = 1 - exp(-dt * 13), q = 1 - exp(-dt * 7); for (let f = n * .035 * dt; f > 0; f--) if (f > 1 || random() < f) send(floor(random() * n)); for (let i = 0; i < n; i++) { if (back[i] && back[i] <= clock) hot[i] ? send(i) : (back[i] = 0); ang[i] += (to[i] - ang[i]) * k; red[i] += (hot[i] - red[i]) * (hot[i] ? k : q); } },
+  const me = { n, cell, wt, cols, rows, open, rag, agree: 0, any: false,
+    // the eavesdropper passes from one point to another, in cells: within R the photograph breaks up, within rad the pulses are read
+    listen(x0, y0, x1, y1, rad, R) { const steps = max(1, Math.ceil(hypot(x1 - x0, y1 - y0) / rad)); for (let s = 0; s < steps; s++) { const x = mix(x0, x1, (s + 1) / steps), y = mix(y0, y1, (s + 1) / steps); for (let j = max(0, Math.ceil(y - R)); j <= min(rows - 1, y + R); j++) for (let k = max(0, Math.ceil(x - R)); k <= min(cols - 1, x + R); k++) { const c = j * cols + k, d = (j - y) ** 2 + (k - x) ** 2; if (d < (R * (.66 + .34 * rag[c])) ** 2) { due[c] = 0; till[c] = clock + .7 + 1.5 * rag[c * 7 % N]; me.any = true; } if (d > rad * rad) continue; const i = at[c]; if (i < 0 || back[i] > clock) continue; const guess = random() < .5 ? 0 : 1; back[i] = clock + .7 + random() * 1.1; if (guess === st[i] >> 1) continue; st[i] = guess * 2 + (random() < .5 ? 0 : 1); hot[i] = random() < .5 ? 1 : 0; aim(i, TURN[st[i]]); } } },
+    // once he has said yes: the strokes, all in line, pass over the photograph once
+    sweep() { for (let c = 0; c < N; c++) { due[c] = clock + ((c % cols) / cols * .5 + floor(c / cols) / rows * .7) * 1.8 + rag[c] * .3; till[c] = due[c] + 1.1; } me.any = true; },
+    step(dt) { clock += dt; if (me.any) { const a = 1 - exp(-dt * 15), z = 1 - exp(-dt * 5); me.any = false; for (let c = 0; c < N; c++) { if (till[c] <= clock && !open[c]) continue; const w = till[c] > clock && due[c] <= clock ? 1 : 0; open[c] += (w - open[c]) * (w ? a : z); if (!w && open[c] < .01) open[c] = 0; me.any = true; } } const k = 1 - exp(-dt * 13), q = 1 - exp(-dt * 7); for (let f = n * .035 * dt; f > 0; f--) if (f > 1 || random() < f) send(floor(random() * n)); for (let i = 0; i < n; i++) { if (back[i] && back[i] <= clock) hot[i] ? send(i) : (back[i] = 0); ang[i] += (to[i] - ang[i]) * k; red[i] += (hot[i] - red[i]) * (hot[i] ? k : q); } },
     // writes stroke i into the buffer; grow runs from 0 to 1
     put(b, o, i, x, y, p, grow) { const a = ang[i], l = p * (.3 + .19 * min(1, wt[i] * 2.6)), g = me.agree, c = mix(cos(a), .70711, g) , s = mix(sin(a), .70711, g); b[o] = x + (cell[2 * i] + .5) * p; b[o + 1] = y + (cell[2 * i + 1] + .5) * p; b[o + 2] = c * l; b[o + 3] = s * l; b[o + 4] = wt[i] * .33 * p * grow; b[o + 5] = red[i]; b[o + 6] = 0; } };
   return me;
@@ -206,27 +210,30 @@ function pulses() {
 export const FIGURES = { friends, rounds, attack, crowd, orders, prune, fibres, price, hairs, glass, hall, fund, shores, pulses };
 
 // ---- one sheet of paper: a portrait that turns into the figures, and one figure into the next -----------------------------------
-export function drawing(canvas, { night = false, still = false, state = {} } = {}) {
-  const face = portrait(night), pen = pencil(canvas, face.n + POOL); if (!pen) return null; const made = {}, live = sheet(), from = new Float32Array(POOL * F), now = new Float32Array(POOL * F), pick = new Int32Array(POOL), chosen = new Uint8Array(face.n);
+export function drawing(canvas, { night = false, still = false, state = {}, photo = null } = {}) {
+  const face = portrait(night), { cols, rows, open, rag } = face, pen = pencil(canvas, face.n + POOL + cols * rows); if (!pen) return null; const made = {}, live = sheet(), from = new Float32Array(POOL * F), now = new Float32Array(POOL * F), pick = new Int32Array(POOL), chosen = new Uint8Array(face.n);
   { // the strokes of the portrait that go on to draw the figures, spread evenly over it
     const heavy = [...Array(face.n).keys()].filter(i => face.wt[i] > .12), r = dice(5); for (let i = heavy.length - 1; i > 0; i--) { const j = floor(r() * (i + 1)); [heavy[i], heavy[j]] = [heavy[j], heavy[i]]; } heavy.slice(0, POOL).forEach((v, i) => { pick[i] = v; chosen[v] = 1; }); }
-  const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255); pen.colours(rgb(night ? '#f3f3f1' : '#111214'), rgb(night ? '#ea3a52' : '#d4213d'));
+  const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255); pen.colours(rgb(night ? '#f3f3f1' : '#111214'), rgb(night ? '#ea3a52' : '#d4213d'), rgb(night ? '#111214' : '#f3f3f1'));
   const rank = (n, x, y) => [...Array(n).keys()].sort((a, b) => y(a) - y(b) + (x(a) - x(b)) * .2); let shown = null, T = 1, clock = 0, map = null;
   let x, y, hx, hy, w, red, round; const blend = (b, o, e) => { // from the stroke at b[o] towards the one in hand, turning the short way round
     const l0 = hypot(b[o + 2], b[o + 3]), l1 = hypot(hx, hy), a0 = atan2(b[o + 3], b[o + 2]); let d = (atan2(hy, hx) - a0) % PI; if (d > PI / 2) d -= PI; if (d < -PI / 2) d += PI; const a = a0 + d * e, l = mix(l0, l1, e); x = mix(b[o], x, e); y = mix(b[o + 1], y, e); hx = cos(a) * l; hy = sin(a) * l; w = mix(b[o + 4], w, e); red = mix(b[o + 5], red, e); if (e < .97) round = 0; };
-  const me = { face, pen, grow: 0, resize: () => { pen.size(); map = null; T = 1; }, lighter: () => { if (pen.dpr > 1) { pen.most = max(1, pen.dpr * .75); pen.size(); } }, click: () => made[shown]?.click?.(),
+  const me = { face, pen, resize: () => { pen.size(); map = null; T = 1; }, lighter: () => { if (pen.dpr > 1) { pen.most = max(1, pen.dpr * .75); pen.size(); } }, click: () => made[shown]?.click?.(),
     // P: the portrait's place { x, y, p }; G: the figure's { x, y, s }, both in CSS pixels; t: 0 is the portrait, 1 the figure called name; q: the pointer in the figure's units
     frame(dt, { P, G, t = 0, name = null, q }) {
-      dt = max(0, dt); clock += dt; me.grow = min(1, me.grow + dt / 1.1); const b = pen.buf; let o = 0; if (t < 1) face.step(dt); if (still || !FIGURES[name]) t = 0;
+      dt = max(0, dt); clock += dt; const b = pen.buf; let o = 0; if (still || !FIGURES[name]) t = 0; if (t < 1 && (t > 0 || face.any)) face.step(dt); if (photo) photo.style.visibility = t < .47 ? '' : 'hidden';
+      // how far each cell has turned from photograph to stroke: where it was touched, and from the lower left corner on once the page moves
+      const late = (u, v) => (1 - v) * .6 + u * .3, wide = (c, q) => t > 0 ? max(open[c], ease((t * 8 - q * 3) * 2.2 - rag[c] * 1.2)) : open[c];
+      if (photo && t < .47 && (t > 0 || face.any)) { const rub = (j, k0, k1, a) => { b[o] = P.x + (k0 + k1) / 2 * P.p; b[o + 1] = P.y + (j + .5) * P.p + .25; b[o + 2] = (k1 - k0) * P.p / 2; b[o + 3] = 0; b[o + 4] = P.p / 2 + .25; b[o + 5] = -a; b[o + 6] = 0; o += F; }; for (let j = 0; j < rows; j++) { let run = -1; for (let k = 0; k <= cols; k++) { const a = k < cols ? wide(j * cols + k, late(k / cols, j / rows)) : 0; if (a > .99) { if (run < 0) run = k; continue; } if (run >= 0) { rub(j, run, k, 1); run = -1; } if (a > .01) rub(j, k, k + 1, a); } } }
       if (t > 0) { const f = made[name] ||= FIGURES[name](state); if (name !== shown) { if (shown) { from.set(now); T = 0; } shown = name; map = null; } live.n = 0; f(live, clock, dt, q); T = min(1, T + dt / .75);
         if (!map) { const B = live.b, a = T < 1 ? rank(POOL, i => from[i * F], i => from[i * F + 1]) : rank(POOL, i => P.x + face.cell[2 * pick[i]] * P.p, i => P.y + face.cell[2 * pick[i] + 1] * P.p), c = rank(live.n, i => B[i * F], i => -B[i * F + 1]); map = new Int32Array(POOL); a.forEach((v, i) => { const u = floor(i * live.n / POOL), first = i === 0 || floor((i - 1) * live.n / POOL) !== u; map[v] = first ? c[u] : ~c[u]; }); } }
       else { shown = null; T = 1; }
-      if (t < 1) for (let i = 0; i < face.n; i++) { if (t > 0 && chosen[i]) continue; const v = face.cell[2 * i + 1] / face.rows, u = face.cell[2 * i] / face.cols, g = ease(me.grow * 2.2 - (u * .5 + v * .7)) * (1 - ease(t * 2 - (1 - v) * .6 - u * .3)); if (g <= 0) continue; face.put(b, o, i, P.x, P.y, P.p, g); o += F; }
+      if (t > 0 && t < 1 || face.any) for (let i = 0; i < face.n; i++) { if (t > 0 && chosen[i]) continue; const k = face.cell[2 * i], j = face.cell[2 * i + 1], q = late(k / cols, j / rows), g = wide(j * cols + k, q) * (1 - ease(t * 2 - q)); if (g <= 0) continue; face.put(b, o, i, P.x, P.y, P.p, g); o += F; }
       if (t > 0) for (let j = 0; j < POOL; j++) { const m = map[j], B = live.b, s = (m < 0 ? ~m : m) * F, f = j * F; x = G.x + B[s] * G.s; y = G.y - B[s + 1] * G.s; hx = B[s + 2] * G.s; hy = -B[s + 3] * G.s; w = B[s + 4] < 0 ? -B[s + 4] * G.s : B[s + 4] * (G.k || 1); red = B[s + 5]; round = B[s + 6]; if (round) { hx = w; hy = 0; } if (m < 0 || s >= live.n * F) w = 0;
         if (T < 1) blend(from, f, ease(T * 1.4 - .4 * (j % 97) / 97)); now[f] = x; now[f + 1] = y; now[f + 2] = hx; now[f + 3] = hy; now[f + 4] = w; now[f + 5] = red;
-        if (t < 1) { face.put(b, o, pick[j], P.x, P.y, P.p, ease(me.grow * 2)); blend(b, o, ease(t * 1.5 - .5 * (j % 89) / 89)); }
+        if (t < 1) { const i = pick[j], k = face.cell[2 * i], r = face.cell[2 * i + 1], q = late(k / cols, r / rows), go = (.8 + q * 3) / 8; face.put(b, o, i, P.x, P.y, P.p, wide(r * cols + k, q)); blend(b, o, ease((t - go) / (1 - go) * 1.3 - .3 * (j % 89) / 89)); } // a stroke leaves once its piece of the photograph has broken up
         b[o] = x; b[o + 1] = y; b[o + 2] = hx; b[o + 3] = hy; b[o + 4] = w; b[o + 5] = red; b[o + 6] = round; o += F; }
-      pen.n = o / F; pen.draw();
+      if (o || pen.n) { pen.n = o / F; pen.draw(); } // an untouched photograph costs nothing
     } };
   return me;
 }
