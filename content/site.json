@@ -2,10 +2,11 @@
   "name": "Marcel Mordarski",
   "url": "https://mordar.ski/",
   "api": "https://script.google.com/macros/s/AKfycbwOTz0kg4blUAu8njTXZhNN_Z6nVPP3R33n52I-QywCukLtt2t38vThK-fuMbvxghH5lQ/exec",
-  "updated": "2026-12-27",
+  "updated": "2026-12-29",
   "question": "How much of a quantum guarantee survives the real world?",
   "roles": "Quantum Physicist at Imperial College London. Venture Fellow at Creator Fund.",
   "portrait": "portrait-cut.webp",
+  "portraitContact": "portrait-contact.webp",
   "profiles": {
     "scholar": {
       "label": "Google Scholar",
@@ -222,14 +223,23 @@
   "department": "https://www.imperial.ac.uk/computing/",
   "press": [
     {
-      "label": "Dark background",
-      "file": "portrait-night.jpg"
+      "file": "press/marcel-mordarski-1",
+      "alt": "at a café table, looking up"
     },
     {
-      "label": "On stage",
-      "file": "portrait-stage.jpg"
+      "file": "press/marcel-mordarski-2",
+      "alt": "standing, hands in his pockets"
+    },
+    {
+      "file": "press/marcel-mordarski-3",
+      "alt": "full length, one hand on a balustrade"
+    },
+    {
+      "file": "press/marcel-mordarski-4",
+      "alt": "at a café table, looking into the camera"
     }
   ],
+  "photographer": "Grzegorz Rajter",
   "mark": "Marcel Mordar.ski",
   "bios": [
     {

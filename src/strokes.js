@@ -8,7 +8,7 @@
 // orders at once; key rounds and position checks in space and time; the copying network of Buzek, Braunstein, Hillery and Bruss; Kuramoto
 // phases with their anomalies; and so on. Then a fund of forty companies with outcomes drawn from real financings, and two shores that
 // fall into step once enough bridges join them. Red marks the one that stands out.
-import { COLS, ROWS, DATA } from './portrait.js';
+import { DAY, NIGHT } from './portrait.js';
 const { PI, sin, cos, abs, min, max, hypot, atan2, sqrt, floor, round, sign, exp, random } = Math, F = 7, POOL = 760;
 const clamp = (x, a = 0, b = 1) => min(b, max(a, x)), ease = t => (t = clamp(t), t * t * (3 - 2 * t)), mix = (a, b, t) => a + (b - a) * t;
 const dice = a => () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
@@ -37,16 +37,15 @@ export function pencil(canvas, most) {
 
 // ---- the portrait ----------------------------------------------------------------------------------------------------
 const AB = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_', TURN = [0, PI / 2, PI / 4, -PI / 4]; // the states 0 and 1 in the straight basis, + and - in the diagonal one
-export const RATIO = ROWS / COLS;
 export function portrait(night = false) {
-  const r = dice(84), cell = [], wt = []; for (let j = 0, i = 0; j < ROWS; j++) for (let x = 0; x < COLS; x++, i++) { const v = AB.indexOf(DATA[i]), a = (v >> 4) / 3, t = (v & 15) / 15, w = night ? a * (.05 + .95 * t ** 1.5) : a * max(1 - t, .08) ** 1.05; if (w > .02) { cell.push(x, j); wt.push(w); } }
+  const { cols, rows, data } = night ? NIGHT : DAY, r = dice(84), cell = [], wt = []; for (let j = 0, i = 0; j < rows; j++) for (let x = 0; x < cols; x++, i++) { const w = AB.indexOf(data[i]) / 50; if (w > .02) { cell.push(x, j); wt.push(w); } }
   const n = wt.length, st = new Uint8Array(n), ang = new Float32Array(n), to = new Float32Array(n), red = new Float32Array(n), hot = new Uint8Array(n), back = new Float32Array(n), at = new Map(); let clock = 0;
-  for (let i = 0; i < n; i++) { st[i] = floor(r() * 4); ang[i] = to[i] = TURN[st[i]]; at.set(cell[2 * i + 1] * COLS + cell[2 * i], i); }
+  for (let i = 0; i < n; i++) { st[i] = floor(r() * 4); ang[i] = to[i] = TURN[st[i]]; at.set(cell[2 * i + 1] * cols + cell[2 * i], i); }
   const aim = (i, a) => { let d = (a - ang[i]) % PI; if (d > PI / 2) d -= PI; if (d < -PI / 2) d += PI; to[i] = ang[i] + d; };
   const send = i => { st[i] = floor(random() * 4); hot[i] = 0; back[i] = 0; aim(i, TURN[st[i]]); };
-  const me = { n, cell, wt, agree: 0,
+  const me = { n, cell, wt, cols, rows, agree: 0,
     // the eavesdropper passes from one point to another, in cells
-    listen(x0, y0, x1, y1, rad) { const steps = max(1, Math.ceil(hypot(x1 - x0, y1 - y0) / rad)); for (let s = 0; s < steps; s++) { const x = mix(x0, x1, (s + 1) / steps), y = mix(y0, y1, (s + 1) / steps); for (let j = Math.ceil(y - rad); j <= y + rad; j++) for (let k = Math.ceil(x - rad); k <= x + rad; k++) { if ((j - y) ** 2 + (k - x) ** 2 > rad * rad || k < 0 || k >= COLS) continue; const i = at.get(j * COLS + k); if (i === undefined || back[i] > clock) continue; const guess = random() < .5 ? 0 : 1; back[i] = clock + .7 + random() * 1.1; if (guess === st[i] >> 1) continue; st[i] = guess * 2 + (random() < .5 ? 0 : 1); hot[i] = random() < .5 ? 1 : 0; aim(i, TURN[st[i]]); } } },
+    listen(x0, y0, x1, y1, rad) { const steps = max(1, Math.ceil(hypot(x1 - x0, y1 - y0) / rad)); for (let s = 0; s < steps; s++) { const x = mix(x0, x1, (s + 1) / steps), y = mix(y0, y1, (s + 1) / steps); for (let j = Math.ceil(y - rad); j <= y + rad; j++) for (let k = Math.ceil(x - rad); k <= x + rad; k++) { if ((j - y) ** 2 + (k - x) ** 2 > rad * rad || k < 0 || k >= cols) continue; const i = at.get(j * cols + k); if (i === undefined || back[i] > clock) continue; const guess = random() < .5 ? 0 : 1; back[i] = clock + .7 + random() * 1.1; if (guess === st[i] >> 1) continue; st[i] = guess * 2 + (random() < .5 ? 0 : 1); hot[i] = random() < .5 ? 1 : 0; aim(i, TURN[st[i]]); } } },
     step(dt) { clock += dt; const k = 1 - exp(-dt * 13), q = 1 - exp(-dt * 7); for (let f = n * .035 * dt; f > 0; f--) if (f > 1 || random() < f) send(floor(random() * n)); for (let i = 0; i < n; i++) { if (back[i] && back[i] <= clock) hot[i] ? send(i) : (back[i] = 0); ang[i] += (to[i] - ang[i]) * k; red[i] += (hot[i] - red[i]) * (hot[i] ? k : q); } },
     // writes stroke i into the buffer; grow runs from 0 to 1
     put(b, o, i, x, y, p, grow) { const a = ang[i], l = p * (.3 + .19 * min(1, wt[i] * 2.6)), g = me.agree, c = mix(cos(a), .70711, g) , s = mix(sin(a), .70711, g); b[o] = x + (cell[2 * i] + .5) * p; b[o + 1] = y + (cell[2 * i + 1] + .5) * p; b[o + 2] = c * l; b[o + 3] = s * l; b[o + 4] = wt[i] * .33 * p * grow; b[o + 5] = red[i]; b[o + 6] = 0; } };
@@ -222,7 +221,7 @@ export function drawing(canvas, { night = false, still = false, state = {} } = {
       if (t > 0) { const f = made[name] ||= FIGURES[name](state); if (name !== shown) { if (shown) { from.set(now); T = 0; } shown = name; map = null; } live.n = 0; f(live, clock, dt, q); T = min(1, T + dt / .75);
         if (!map) { const B = live.b, a = T < 1 ? rank(POOL, i => from[i * F], i => from[i * F + 1]) : rank(POOL, i => P.x + face.cell[2 * pick[i]] * P.p, i => P.y + face.cell[2 * pick[i] + 1] * P.p), c = rank(live.n, i => B[i * F], i => -B[i * F + 1]); map = new Int32Array(POOL); a.forEach((v, i) => { const u = floor(i * live.n / POOL), first = i === 0 || floor((i - 1) * live.n / POOL) !== u; map[v] = first ? c[u] : ~c[u]; }); } }
       else { shown = null; T = 1; }
-      if (t < 1) for (let i = 0; i < face.n; i++) { if (t > 0 && chosen[i]) continue; const v = face.cell[2 * i + 1] / ROWS, u = face.cell[2 * i] / COLS, g = ease(me.grow * 2.2 - (u * .5 + v * .7)) * (1 - ease(t * 2 - (1 - v) * .6 - u * .3)); if (g <= 0) continue; face.put(b, o, i, P.x, P.y, P.p, g); o += F; }
+      if (t < 1) for (let i = 0; i < face.n; i++) { if (t > 0 && chosen[i]) continue; const v = face.cell[2 * i + 1] / face.rows, u = face.cell[2 * i] / face.cols, g = ease(me.grow * 2.2 - (u * .5 + v * .7)) * (1 - ease(t * 2 - (1 - v) * .6 - u * .3)); if (g <= 0) continue; face.put(b, o, i, P.x, P.y, P.p, g); o += F; }
       if (t > 0) for (let j = 0; j < POOL; j++) { const m = map[j], B = live.b, s = (m < 0 ? ~m : m) * F, f = j * F; x = G.x + B[s] * G.s; y = G.y - B[s + 1] * G.s; hx = B[s + 2] * G.s; hy = -B[s + 3] * G.s; w = B[s + 4] < 0 ? -B[s + 4] * G.s : B[s + 4] * (G.k || 1); red = B[s + 5]; round = B[s + 6]; if (round) { hx = w; hy = 0; } if (m < 0 || s >= live.n * F) w = 0;
         if (T < 1) blend(from, f, ease(T * 1.4 - .4 * (j % 97) / 97)); now[f] = x; now[f + 1] = y; now[f + 2] = hx; now[f + 3] = hy; now[f + 4] = w; now[f + 5] = red;
         if (t < 1) { face.put(b, o, pick[j], P.x, P.y, P.p, ease(me.grow * 2)); blend(b, o, ease(t * 1.5 - .5 * (j % 89) / 89)); }

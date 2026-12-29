@@ -4,8 +4,9 @@
 import { readFileSync, writeFileSync, mkdirSync, cpSync, rmSync, existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { esc, brief, news } from './src/news.js';
+import { DAY } from './src/portrait.js';
 const PREVIEW = process.argv.includes('--preview'), OUT = PREVIEW ? 'preview' : 'dist', S = JSON.parse(readFileSync('content/site.json', 'utf8')), V = PREVIEW ? '' : '?' + Date.now().toString(36);
-const ICON = PREVIEW ? '' : '?p2'; // change this when the icon changes: browsers, phones above all, keep an icon for as long as its address stays the same
+const ICON = PREVIEW ? '' : '?p3'; // change this when the icon changes: browsers, phones above all, keep an icon for as long as its address stays the same
 rmSync(OUT, { recursive: true, force: true }); mkdirSync(OUT, { recursive: true });
 const put = (p, t) => { const f = `${OUT}/${p}`; mkdirSync(f.slice(0, f.lastIndexOf('/')), { recursive: true }); writeFileSync(f, t); };
 // links: absolute on the domain, relative in a preview
@@ -13,7 +14,7 @@ const link = (to, depth) => !PREVIEW ? '/' + to : (depth ? '../'.repeat(depth) :
 const live = ids => ids.map(i => ({ id: i, ...S.profiles[i] })).filter(p => p.url || p.page);
 const cards = (ids, most = 9) => `<ul class="cards">${live(ids).slice(0, most).map(p => `<li><a href="${esc(p.page ? link(p.page, 0) : p.url)}"${p.page ? '' : ` rel="${p.other ? '' : 'me '}noopener"`}>${esc(p.label)}<small>${esc(p.what)}</small></a></li>`).join('')}</ul>`;
 const roles = S.roles.split('. ').map(t => `<span>${esc(t.replace(/\.$/, ''))}.</span>`).join(' '); // one role to a line
-const person = { '@context': 'https://schema.org', '@type': 'Person', '@id': S.url + '#person', name: S.name, url: S.url, image: S.url + S.press[0].file, jobTitle: ['Quantum Physicist', 'PhD Candidate', 'Venture Fellow'], description: S.bios[0].text,
+const person = { '@context': 'https://schema.org', '@type': 'Person', '@id': S.url + '#person', name: S.name, url: S.url, image: S.url + S.press[0].file + '.jpg', jobTitle: ['Quantum Physicist', 'PhD Candidate', 'Venture Fellow'], description: S.bios[0].text,
   affiliation: [{ '@type': 'CollegeOrUniversity', name: 'Imperial College London', url: 'https://www.imperial.ac.uk/' }, { '@type': 'Organization', name: 'Creator Fund', url: 'https://thecreatorfund.com/' }],
   alumniOf: [{ '@type': 'CollegeOrUniversity', name: 'University of Cambridge' }, { '@type': 'CollegeOrUniversity', name: 'University College London' }],
   knowsAbout: ['quantum cryptography', 'quantum key distribution', 'quantum machine learning', 'reinforcement learning', 'venture capital', 'scientific diplomacy'],
@@ -41,7 +42,7 @@ ${data ? `<script type="application/json" id="data">${JSON.stringify(data).repla
 const PREVIEW_NOTE = { '': 'A personal website on one sheet of paper: a portrait drawn in thousands of short strokes at four angles, which rearrange themselves into a figure for each paper, a fund, and bridges between two shores as you scroll; then a contact exchange. Move the cursor over the drawings, click the fund, tap the bridges.', 'card/': 'A mobile business card with a portrait in short strokes and a contact exchange button.', 'press/': 'A press page with short and long biographies to copy, topics and portraits.', 'me/': 'A private page that shows a changing QR code for swapping contacts face to face.' };
 
 // the drawings: one canvas that stays in view; his photograph stands in where there is no script or no WebGL
-const sheet = (id, depth, label) => `<div class="sheet"><canvas id="${id}"${label ? ` role="img" aria-label="${esc(label)}"` : ' aria-hidden="true"'}></canvas><noscript><img src="${link(S.portrait, depth)}" alt="${label ? esc(label) : ''}"></noscript></div>`;
+const sheet = (id, depth, label, file = S.portrait) => `<div class="sheet"><canvas id="${id}"${label ? ` role="img" aria-label="${esc(label)}"` : ' aria-hidden="true"'}></canvas><noscript><img src="${link(file, depth)}" alt="${label ? esc(label) : ''}"></noscript></div>`;
 const form = where => `<form id="form" class="form" novalidate>
 <p class="context" id="context" hidden></p>
 <div class="fields">
@@ -60,7 +61,7 @@ const form = where => `<form id="form" class="form" novalidate>
 <div class="done" id="done" hidden tabindex="-1"><h3 id="done-title">Sent</h3><p id="done-text"></p><button class="again" id="again" hidden>Start again</button><button class="go" id="save" hidden>Save contact (.vcf)</button><a class="act" id="link" href="${esc(S.profiles.linkedin.url)}" rel="noopener" hidden>Connect on LinkedIn</a></div>
 ${PREVIEW ? `<aside class="inbox" id="inbox" hidden><p>Preview only: this is what reaches you by email.</p><b id="inbox-who"></b><p id="inbox-what"></p><div><button id="yes">Approve and sync</button><button id="no">Decline</button></div></aside>` : ''}`;
 
-const P = S.pillars, data = { site: process.env.SITE || S.url, api: process.env.API || S.api, preview: PREVIEW, photo: S.portrait, linkedin: S.profiles.linkedin.url }, home = { ...data, talks: S.talks };
+const P = S.pillars, data = { site: process.env.SITE || S.url, api: process.env.API || S.api, preview: PREVIEW, photo: S.portrait, photo2: S.portraitContact, linkedin: S.profiles.linkedin.url }, home = { ...data, talks: S.talks };
 
 // ---- home --------------------------------------------------------------------------------------------------------
 put('index.html', page({ title: PREVIEW ? 'mordar.ski' : `${S.name}, Quantum Physicist`, desc: `${S.roles} ${S.question}`, path: '', depth: 0, cls: 'home', data: home,
@@ -97,7 +98,7 @@ ${cards(P.talks.cards)}
 </div></section>
 </div>
 <section id="contact" class="dark">
-${sheet('night', 0, '')}
+${sheet('night', 0, '', S.portraitContact)}
 <div class="stage">
 <h2>${esc(S.contact.title)}</h2>
 <div class="exchange">${form('home')}</div>
@@ -124,7 +125,7 @@ put('press/index.html', page({ title: `Press, ${S.name}`, desc: `Biographies, to
   body: `<header class="bar"><a class="mark" href="${link('', 1)}">${esc(S.mark)}</a><nav><a class="cta" href="${link('', 1)}#contact">Exchange contact</a></nav></header>
 <main><h1>Press</h1>${S.bios.map(bio).join('')}
 <section class="bio"><h2>Topics</h2><ul>${S.topics.map(t => `<li>${esc(t)}</li>`).join('')}</ul></section>
-<section class="bio"><h2>Portraits</h2><ul class="shots">${S.press.map(p => `<li><a href="${link(p.file, 1)}" download><img src="${link(p.file, 1)}" alt="${esc(S.name)}, ${esc(p.label.toLowerCase())}" loading="lazy" width="400" height="400"><span>${esc(p.label)}</span></a></li>`).join('')}</ul></section></main>` }));
+<section class="bio"><h2>Portraits</h2><ul class="shots">${S.press.flatMap(p => [['.jpg', '.webp', 'Original', ''], ['-cut-out.png', '-cut-out.webp', 'Background removed', ', background removed']].map(([big, small, label, more]) => `<li><a href="${link(p.file + big, 1)}" download><img src="${link(p.file + small, 1)}" alt="${esc(S.name)}, ${esc(p.alt + more)}" loading="lazy" width="480" height="720"><span>${label}</span></a></li>`)).join('')}</ul><p class="fine">Photographs: ${esc(S.photographer)}</p></section></main>` }));
 
 // ---- me: the QR for his own phone, and the form for talks and press -------------------------------------------------------------
 const private_ = '<link rel="manifest" href="/me/manifest.webmanifest">\n';
@@ -151,10 +152,10 @@ if (!PREVIEW) {
 }
 
 // ---- his page at Imperial ----------------------------------------------------------------------------------------------------
-// One file with everything in it. The Department's server holds a copy (~/public_html/index.html); the copy takes its words from imperial/words.html on every visit.
+// One file with everything in it. The Department's server holds a copy (~/public_html/index.html); the copy takes its words from imperial/words.html and its portrait from imperial/portrait.json on every visit.
 // Its styles and drawings are its own, so use only classes in the words that style.css had on 27 December 2026, or put a new copy there.
 const people = Object.entries(S.people).reduce((t, [n, u]) => t.replace(esc(n), `<a href="${esc(u)}" rel="noopener">${esc(n)}</a>`), esc(S.bios[1].text));
-const inline = ['portrait', 'strokes', 'news', 'imperial'].map(f => readFileSync(`src/${f}.js`, 'utf8').replace(/^import .*$/gm, '').replace(/^export (?=const|function)/gm, '')).join('\n'), sha = createHash('sha256').update(inline).digest('base64');
+const inline = ['portrait', 'strokes', 'news', 'imperial'].map(f => readFileSync(`src/${f}.js`, 'utf8').replace(/^import .*$/gm, '').replace(/^export (?=const|function)/gm, '').replace(/^const NIGHT = .*$/m, 'const NIGHT = DAY;')).join('\n'), sha = createHash('sha256').update(inline).digest('base64');
 const css = readFileSync('src/style.css', 'utf8').replace('fonts/jost.woff2', `data:font/woff2;base64,${readFileSync('src/fonts/jost.woff2').toString('base64')}`);
 const words = `<div id="words">
 <header><h1>${S.name.split(' ').map(esc).join('<br>')}</h1>
@@ -165,7 +166,7 @@ const words = `<div id="words">
 <ul class="papers" id="papers">${S.papers.map(p => `<li><a href="${esc(p.url)}" rel="noopener">${esc(brief(p.title))}</a><small>${esc(p.venue)}</small></li>`).join('')}</ul>
 ${cards(['scholar', 'orcid', 'arxiv', 'github', 'linkedin'])}
 </div>`;
-if (!PREVIEW) put('imperial/words.html', words + '\n');
+if (!PREVIEW) { put('imperial/words.html', words + '\n'); put('imperial/portrait.json', JSON.stringify(DAY)); }
 if (!PREVIEW) put('imperial/index.html', `<!doctype html>
 <html lang="en-GB" class="imperial">
 <head>
