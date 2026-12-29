@@ -168,7 +168,7 @@ ${cards(['scholar', 'orcid', 'arxiv', 'github', 'linkedin'])}
 const portrait = photo(S.portrait, data.site + S.portrait, 'Portrait of ' + S.name), main = `<main>
 <div class="sheet">${portrait}<canvas aria-hidden="true"></canvas></div>
 ${words}
-</main>`, state = createHash('sha256').update(css + main).digest('hex').slice(0, 12);
+</main>`, state = createHash('sha256').update(css + main + ICON).digest('hex').slice(0, 12);
 // The copy that is there dates from 27 December 2026 and is an older one: it cannot take a script from here, only words, which it puts in the place of its own. So they bring the styles
 // along, and in these the photograph is a background, since the canvas of that copy knows the former portrait only; it waits out of sight. Once a newer copy is there, this file can go.
 if (!PREVIEW) put('imperial/words.html', words.replace('>', `><style>${css.replace(/@font-face \{[^}]*\}\n?/, '').replaceAll('.sheet img', '.sheet::before')}
@@ -188,7 +188,10 @@ if (!PREVIEW) put('imperial/index.html', `<!doctype html>
 <link rel="me" href="${S.url}">
 <link rel="icon" href="${S.url}favicon.ico${ICON}" sizes="32x32"><link rel="icon" href="${S.url}icon.svg${ICON}" type="image/svg+xml">
 <meta property="og:title" content="${esc(S.name)}"><meta property="og:description" content="${esc(S.roles)}"><meta property="og:type" content="website"><meta property="og:url" content="${esc(S.profiles.imperial.url)}"><meta property="og:image" content="${S.url}og.jpg">
+<link rel="modulepreload" href="${data.site}imperial/page.js" crossorigin>
 <style>${css}</style>
+<style>/* bare paper until page.js has seen that this copy is up to date, or for two and a half seconds if it cannot be reached */ .imperial:not(.on) main { animation: wait 0s 2.5s backwards !important; } @keyframes wait { from { visibility: hidden; } }</style>
+<noscript><style>.imperial:not(.on) main { animation: none !important; }</style></noscript>
 </head>
 <body>
 ${main}
