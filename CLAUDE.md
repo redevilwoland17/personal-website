@@ -44,7 +44,7 @@ Marcel Mordarski's site: one sheet of paper and one pen. On the first page his p
 ## Design tokens
 - `--paper #f3f3f1`, `--ink #111214`, `--red #d4213d`; inside `.dark` paper and ink change places and red is `#ea3a52`.
 - Type: Jost, 500 for names, titles and links, 400 for the rest. Nothing below 15px on a laptop. Sizes follow the window through the root font size.
-- Square corners, one-pixel rules, no shadows. Portrait left and name right on the first page, then words left, drawing right. Research and talks scroll past under their title, so the lists can grow. On phones only a slim band stays on top, the section's title on its left and the drawing, about 130px, on its right; never give a drawing more of a phone than that. Buttons 44px or taller.
+- Square corners, one-pixel rules, no shadows. Portrait left and name right on the first page, then words left, drawing right. Research and talks scroll past under their title, so the lists can grow. On phones the first page fills the width: the portrait from edge to edge, then the name on one line, the roles and the button, each as wide as the column (he asked for a balanced first page on 30 December 2026). Further down only a slim band stays on top, the section's title on its left and the drawing, about 130px, on its right; never give a drawing more of a phone than that. Buttons 44px or taller.
 
 ## Pictures
 - All portraits are by Grzegorz Rajter, 29 December 2026 (his numbers: 8597, 8352, 8394, 8605). The press page names him, and his name stays in the files. The face and the body are never retouched; only the background goes. Whatever Marcel leans on stays in a cut-out: the table, the balustrade.

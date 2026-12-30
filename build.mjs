@@ -43,7 +43,7 @@ const PREVIEW_NOTE = { '': 'A personal website on one sheet of paper: a portrait
 
 // the drawings: one canvas that stays in view, over his photograph. The photograph is the first thing to see, and all there is without a script or without WebGL
 const photo = (file, src, label) => { const b = readFileSync('static/' + file), [w, h] = [24, 27].map(i => b.readUIntLE(i, 3) + 1); return `<img src="${esc(src)}" alt="${label ? esc(label) : ''}" width="${w}" height="${h}" style="--r:${(w / h).toFixed(4)}" ${label ? 'fetchpriority="high"' : 'loading="lazy"'}>`; };
-const sheet = (id, depth, label, file = S.portrait) => `<div class="sheet">${photo(file, link(file, depth), label)}<canvas id="${id}" aria-hidden="true"></canvas><noscript><i class="plain"></i></noscript></div>`;
+const sheet = (id, depth, label, file = S.portrait) => { const p = photo(file, link(file, depth), label); return `<div class="sheet" style="${p.match(/--r:[\d.]+/)[0]}">${p}<canvas id="${id}" aria-hidden="true"></canvas><noscript><i class="plain"></i></noscript></div>`; };
 const place = new Intl.DisplayNames(['en-GB'], { type: 'region' }), codes = CODES.split(' ').flatMap(c => { const [n, all] = c.split(':'); return all.split(',').map(r => [place.of(r), n, r]); }).sort((a, b) => a[0].localeCompare(b[0], 'en-GB')).map(([t, n, r]) => `<option value="+${n}" data-r="${r}">${esc(t)} +${n}</option>`).join('');
 const form = where => `<form id="form" class="form" novalidate>
 <p class="context" id="context" hidden></p>
@@ -76,7 +76,7 @@ put('index.html', page({ title: PREVIEW ? 'mordar.ski' : `${S.name}, Quantum Phy
 <div class="paper">
 ${sheet('sheet', 0, `Portrait of ${S.name}`)}
 <section id="hero"><div class="stage"><div>
-<h1>${S.name.split(' ').map(esc).join('<br>')}</h1>
+<h1>${S.name.split(' ').map(esc).join(' <br>')}</h1>
 <p class="roles">${roles}</p><a class="go" href="${esc(S.profiles.linkedin.url)}" rel="me noopener">Connect on LinkedIn</a>
 </div></div></section>
 <section id="research" class="long"><div class="stage">
