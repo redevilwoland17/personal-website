@@ -2,7 +2,7 @@
   "name": "Marcel Mordarski",
   "url": "https://mordar.ski/",
   "api": "https://script.google.com/macros/s/AKfycbwOTz0kg4blUAu8njTXZhNN_Z6nVPP3R33n52I-QywCukLtt2t38vThK-fuMbvxghH5lQ/exec",
-  "updated": "2026-12-29",
+  "updated": "2026-12-30",
   "question": "How much of a quantum guarantee survives the real world?",
   "roles": "Quantum Physicist at Imperial College London. Venture Fellow at Creator Fund.",
   "portrait": "portrait-cut.webp",
@@ -16,7 +16,7 @@
     "imperial": {
       "label": "Imperial College London",
       "what": "Department of Computing",
-      "url": "https://www.doc.ic.ac.uk/~mm5925/"
+      "url": "https://profiles.imperial.ac.uk/marcel.mordarski25/about"
     },
     "orcid": {
       "label": "ORCID",
@@ -43,6 +43,12 @@
       "label": "Research Group",
       "what": "William Knottenbelt",
       "url": "https://www.doc.ic.ac.uk/~wjk/",
+      "other": true
+    },
+    "team": {
+      "label": "Research Group",
+      "what": "Luca Magri",
+      "url": "https://lucamagri.com/the_team.html",
       "other": true
     },
     "creator": {
@@ -94,7 +100,8 @@
         "arxiv",
         "github",
         "academy",
-        "group"
+        "group",
+        "team"
       ]
     },
     "venture": {
@@ -221,6 +228,7 @@
   "mandate": "Venture Fellow at Creator Fund since October 2025, looking for founders in quantum technologies and deep tech.",
   "city": "London",
   "department": "https://www.imperial.ac.uk/computing/",
+  "imperialPage": "https://www.doc.ic.ac.uk/~mm5925/",
   "press": [
     {
       "file": "press/marcel-mordarski-1",
