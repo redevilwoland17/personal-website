@@ -4,6 +4,7 @@
 import { readFileSync, writeFileSync, mkdirSync, cpSync, rmSync, existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { esc, brief, news } from './src/news.js';
+import { CODES } from './src/codes.js';
 const PREVIEW = process.argv.includes('--preview'), OUT = PREVIEW ? 'preview' : 'dist', S = JSON.parse(readFileSync('content/site.json', 'utf8')), V = PREVIEW ? '' : '?' + Date.now().toString(36);
 const ICON = PREVIEW ? '' : '?p3'; // change this when the icon changes: browsers, phones above all, keep an icon for as long as its address stays the same
 rmSync(OUT, { recursive: true, force: true }); mkdirSync(OUT, { recursive: true });
@@ -43,20 +44,22 @@ const PREVIEW_NOTE = { '': 'A personal website on one sheet of paper: a portrait
 // the drawings: one canvas that stays in view, over his photograph. The photograph is the first thing to see, and all there is without a script or without WebGL
 const photo = (file, src, label) => { const b = readFileSync('static/' + file), [w, h] = [24, 27].map(i => b.readUIntLE(i, 3) + 1); return `<img src="${esc(src)}" alt="${label ? esc(label) : ''}" width="${w}" height="${h}" style="--r:${(w / h).toFixed(4)}" ${label ? 'fetchpriority="high"' : 'loading="lazy"'}>`; };
 const sheet = (id, depth, label, file = S.portrait) => `<div class="sheet">${photo(file, link(file, depth), label)}<canvas id="${id}" aria-hidden="true"></canvas><noscript><i class="plain"></i></noscript></div>`;
+const place = new Intl.DisplayNames(['en-GB'], { type: 'region' }), codes = CODES.split(' ').flatMap(c => { const [n, all] = c.split(':'); return all.split(',').map(r => [place.of(r), n, r]); }).sort((a, b) => a[0].localeCompare(b[0], 'en-GB')).map(([t, n, r]) => `<option value="+${n}" data-r="${r}">${esc(t)} +${n}</option>`).join('');
 const form = where => `<form id="form" class="form" novalidate>
 <p class="context" id="context" hidden></p>
 <div class="fields">
-<label>Name<input id="f-name" name="name" autocomplete="name" required maxlength="80"></label>
-<label>Email<input id="f-email" name="email" type="email" inputmode="email" autocomplete="email" required maxlength="120"></label>
-<label>Phone<input id="f-phone" name="phone" type="tel" autocomplete="tel" maxlength="40"></label>
+<label>Name *<input id="f-name" name="name" autocomplete="given-name" required maxlength="40"></label>
+<label>Surname *<input id="f-surname" name="surname" autocomplete="family-name" required maxlength="39"></label>
+<label class="broad">Email *<input id="f-email" name="email" type="email" inputmode="email" autocomplete="email" required maxlength="120"></label>
+<div class="tel broad"><label for="f-phone">WhatsApp number *</label><span class="code"><span id="code" aria-hidden="true">Code</span><select id="f-code" name="code" aria-label="Country code" autocomplete="tel-country-code" required><option value="">Country code</option>${codes}</select></span><input id="f-phone" name="phone" type="tel" autocomplete="tel-national" required maxlength="26"></div>
 <label>Organisation<input id="f-org" name="org" autocomplete="organization" maxlength="100"></label>
 <label>LinkedIn<input id="f-linkedin" name="linkedin" autocomplete="url" autocapitalize="none" spellcheck="false" maxlength="160"></label>
 <label>Other social media<input id="f-social" name="social" autocapitalize="none" spellcheck="false" maxlength="200"></label>
-<label class="wide">Note<input id="f-note" name="note" maxlength="400"></label>
+<label>Note<input id="f-note" name="note" maxlength="400"></label>
 <label class="trap" aria-hidden="true">Leave this empty<input name="website" tabindex="-1" autocomplete="off"></label>
 </div>
 <button class="go" id="send">Exchange contact</button>
-<p class="fine" id="say" role="status">Only name and email are needed. Your details go to Marcel and nobody else.</p>
+<p class="fine" id="say" role="status"></p>
 </form>
 <div class="done" id="done" hidden tabindex="-1"><h3 id="done-title">Sent</h3><p id="done-text"></p><button class="again" id="again" hidden>Start again</button><a class="go" id="save" hidden>Save contact (.vcf)</a><button class="act" id="share" hidden>Share the card</button><a class="act" id="link" href="${esc(S.profiles.linkedin.url)}" rel="noopener" hidden>Connect on LinkedIn</a></div>
 ${PREVIEW ? `<aside class="inbox" id="inbox" hidden><p>Preview only: this is what reaches you by email.</p><b id="inbox-who"></b><p id="inbox-what"></p><div><button id="yes">Approve and sync</button><button id="no">Decline</button></div></aside>` : ''}`;
@@ -184,10 +187,10 @@ if (!PREVIEW) put('imperial/index.html', `<!doctype html>
 <title>${esc(S.name)}, Imperial College London</title>
 <meta name="description" content="${esc(S.bios[0].text)}">
 <meta name="theme-color" content="#f3f3f1">
-<link rel="canonical" href="${esc(S.profiles.imperial.url)}">
+<link rel="canonical" href="${esc(S.imperialPage)}">
 <link rel="me" href="${S.url}">
 <link rel="icon" href="${S.url}favicon.ico${ICON}" sizes="32x32"><link rel="icon" href="${S.url}icon.svg${ICON}" type="image/svg+xml">
-<meta property="og:title" content="${esc(S.name)}"><meta property="og:description" content="${esc(S.roles)}"><meta property="og:type" content="website"><meta property="og:url" content="${esc(S.profiles.imperial.url)}"><meta property="og:image" content="${S.url}og.jpg">
+<meta property="og:title" content="${esc(S.name)}"><meta property="og:description" content="${esc(S.roles)}"><meta property="og:type" content="website"><meta property="og:url" content="${esc(S.imperialPage)}"><meta property="og:image" content="${S.url}og.jpg">
 <link rel="modulepreload" href="${data.site}imperial/page.js" crossorigin>
 <style>${css}</style>
 <style>/* bare paper until page.js has seen that this copy is up to date, or for two and a half seconds if it cannot be reached */ .imperial:not(.on) main { animation: wait 0s 2.5s backwards !important; } @keyframes wait { from { visibility: hidden; } }</style>
